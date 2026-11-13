@@ -11,7 +11,7 @@ import { HomeRoute } from "../../../../src/app/routes/HomeRoute"
 afterEach(cleanup)
 
 describe("HomeRoute", () => {
-  it("기존 홈페이지 흐름에 퀴즈 소개를 함께 표시한다", () => {
+  it("대표 흐름과 독립 퀴즈 진입점을 한 화면에 표시한다", () => {
     render(
       <MemoryRouter>
         <HomeRoute />
@@ -24,10 +24,15 @@ describe("HomeRoute", () => {
       })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole("heading", { name: "읽은 내용을 문제로 확인해보세요." })
+      screen.getByRole("heading", {
+        name: "읽은 내용을 문제로 확인해보세요.",
+      })
     ).toBeInTheDocument()
     expect(
       screen.getByRole("link", { name: "전체 퀴즈 시작하기" })
     ).toHaveAttribute("href", "/quiz")
+    expect(
+      screen.getByText("아래 카드를 클릭하면, 설명을 볼 수 있어요")
+    ).toBeInTheDocument()
   })
 })

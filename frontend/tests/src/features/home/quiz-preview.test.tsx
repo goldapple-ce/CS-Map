@@ -58,13 +58,18 @@ function LocationProbe() {
 }
 
 describe("QuizPreview", () => {
-  it("안정된 첫 문제를 보여주고 요청할 때만 정답을 공개한다", () => {
+  it("안정된 첫 문제를 보여주고 요청할 때만 Markdown 답변을 공개한다", () => {
     render(
       <MemoryRouter>
         <QuizPreview />
       </MemoryRouter>
     )
 
+    expect(
+      screen.getByRole("heading", {
+        name: "읽은 내용을 문제로 확인해보세요.",
+      })
+    ).toBeInTheDocument()
     expect(
       screen.getByRole("heading", { name: "대표 문제" })
     ).toBeInTheDocument()
@@ -81,9 +86,6 @@ describe("QuizPreview", () => {
     expect(
       screen.getByRole("status").querySelector("blockquote")
     ).toHaveTextContent("설명")
-    expect(
-      screen.getByRole("heading", { name: "대표 문제" })
-    ).toBeInTheDocument()
   })
 
   it("CTA로 독립 퀴즈 Route에 이동한다", () => {

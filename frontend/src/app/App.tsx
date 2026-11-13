@@ -11,7 +11,7 @@ export function App() {
     "font-size:12px;"
   )
   return (
-    <ThemeProvider>
+    <ThemeProvider defaultTheme="dark">
       <RouterProvider router={router} />
     </ThemeProvider>
   )
