@@ -1,85 +1,91 @@
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { usePanelRef } from "react-resizable-panels"
 
-export type PanelMode = "split" | "reading"
+export type PanelMode = "split" | "viewport-expanded" | "explanation-expanded"
 
 /** Explorer의 분할 패널 상태와 사용자 명령을 관리한다. */
 export function useExplanationPanel() {
   const viewportPanelRef = usePanelRef()
   const explanationPanelRef = usePanelRef()
 
-  const lastExpandedSizeRef = useRef(38)
-
-  const [collapsed, setCollapsed] = useState(false)
+  const splitExplanationSizeRef = useRef(38)
+  const pendingFrameRef = useRef<number | undefined>(undefined)
   const [mode, setMode] = useState<PanelMode>("split")
+  const modeRef = useRef<PanelMode>("split")
 
-  /** Explanation Panel을 연다. */
-  const open = useCallback(() => {
-    setCollapsed(false)
-    explanationPanelRef.current?.expand()
-  }, [explanationPanelRef])
+  const setPanelMode = useCallback((nextMode: PanelMode) => {
+    modeRef.current = nextMode
+    setMode(nextMode)
+  }, [])
 
-  /** Explanation Panel을 접고 읽기 모드라면 Viewport를 함께 복원한다. */
-  const collapse = useCallback(() => {
-    setCollapsed(true)
-
-    if (mode === "reading") {
-      setMode("split")
-      viewportPanelRef.current?.expand()
-
-      requestAnimationFrame(() => {
-        explanationPanelRef.current?.collapse()
-      })
-      return
+  const schedulePanelUpdate = useCallback((update: () => void) => {
+    if (pendingFrameRef.current !== undefined) {
+      cancelAnimationFrame(pendingFrameRef.current)
     }
+    pendingFrameRef.current = requestAnimationFrame(() => {
+      pendingFrameRef.current = undefined
+      update()
+    })
+  }, [])
 
-    explanationPanelRef.current?.collapse()
-  }, [explanationPanelRef, mode, viewportPanelRef])
+  useEffect(
+    () => () => {
+      if (pendingFrameRef.current !== undefined) {
+        cancelAnimationFrame(pendingFrameRef.current)
+      }
+    },
+    []
+  )
 
-  /** 분할 화면과 Explanation 읽기 모드를 전환한다. */
-  const toggleReadingMode = useCallback(() => {
-    if (mode === "reading") {
-      setMode("split")
-      viewportPanelRef.current?.expand()
-      explanationPanelRef.current?.resize(`${lastExpandedSizeRef.current}%`)
-      return
-    }
-    setMode("reading")
-    explanationPanelRef.current?.expand()
-    requestAnimationFrame(() => viewportPanelRef.current?.collapse())
-  }, [explanationPanelRef, viewportPanelRef, mode])
-
-  /** 패널 크기와 접힘 상태를 최신 값으로 유지한다. */
-  const handleResize = useCallback(
+  /** Split에서 사용자가 정한 Explanation 비율을 저장한다. */
+  const handleExplanationResize = useCallback(
     (size: number) => {
-      const nextCollapsed = size === 0
-      setCollapsed(nextCollapsed)
-
-      if (mode === "split" && !nextCollapsed) {
-        lastExpandedSizeRef.current = size
+      if (mode === "split" && size > 0) {
+        splitExplanationSizeRef.current = size
       }
     },
     [mode]
   )
 
-  /** Explanation Panel의 열림과 접힘 상태를 전환한다. */
-  const toggleVisibility = useCallback(() => {
-    if (collapsed) {
-      open()
-      return
-    }
+  /** Viewport만 남기고 Explanation Panel을 접는다. */
+  const expandViewport = useCallback(() => {
+    setPanelMode("viewport-expanded")
+    viewportPanelRef.current?.expand()
+    schedulePanelUpdate(() => explanationPanelRef.current?.collapse())
+  }, [explanationPanelRef, schedulePanelUpdate, setPanelMode, viewportPanelRef])
 
-    collapse()
-  }, [collapse, collapsed, open])
+  /** Explanation Panel만 남기고 Viewport를 접는다. */
+  const expandExplanation = useCallback(() => {
+    setPanelMode("explanation-expanded")
+    explanationPanelRef.current?.expand()
+    schedulePanelUpdate(() => viewportPanelRef.current?.collapse())
+  }, [explanationPanelRef, schedulePanelUpdate, setPanelMode, viewportPanelRef])
+
+  /** 저장한 비율로 두 Panel이 보이는 Split 상태를 복원한다. */
+  const restoreSplit = useCallback(() => {
+    const explanationSize = splitExplanationSizeRef.current
+    setPanelMode("split")
+    viewportPanelRef.current?.expand()
+    explanationPanelRef.current?.expand()
+    schedulePanelUpdate(() => {
+      viewportPanelRef.current?.resize(`${100 - explanationSize}%`)
+      explanationPanelRef.current?.resize(`${explanationSize}%`)
+    })
+  }, [explanationPanelRef, schedulePanelUpdate, setPanelMode, viewportPanelRef])
+
+  /** 설명 선택 시 Viewport 확장 상태만 Split으로 되돌린다. */
+  const revealExplanation = useCallback(() => {
+    if (modeRef.current === "viewport-expanded") restoreSplit()
+  }, [restoreSplit])
 
   return {
     viewportPanelRef,
     explanationPanelRef,
-    collapsed,
     mode,
-    open,
-    toggleVisibility,
-    toggleReadingMode,
-    handleResize,
+    expandViewport,
+    expandExplanation,
+    restoreSplit,
+    revealExplanation,
+    handleExplanationResize,
   }
 }

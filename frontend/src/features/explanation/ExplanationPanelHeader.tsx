@@ -1,10 +1,17 @@
+import type { ReactNode } from "react"
+
 type ExplanationHeaderProps = {
   title: string
   kind: "topic" | "area" | "explanation" | "quiz"
+  actions?: ReactNode
 }
 
 /** 현재 설명 종류와 Panel 제어 버튼을 표시한다. */
-export function ExplanationHeader({ title, kind }: ExplanationHeaderProps) {
+export function ExplanationHeader({
+  title,
+  kind,
+  actions,
+}: ExplanationHeaderProps) {
   const label = {
     topic: "Topic",
     area: "Area",
@@ -21,6 +28,7 @@ export function ExplanationHeader({ title, kind }: ExplanationHeaderProps) {
           {title}
         </h1>
       </div>
+      {actions ? <div className="shrink-0">{actions}</div> : null}
     </div>
   )
 }

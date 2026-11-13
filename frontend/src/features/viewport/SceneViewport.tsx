@@ -1,6 +1,6 @@
 import { cameraForGridScene } from "@/features/explorer/camera"
 import { LightFlowRenderProvider } from "@/features/explorer/light-flow-render-context"
-import { useMemo } from "react"
+import { useMemo, type ReactNode } from "react"
 import { useSceneWorld } from "./use-scene-world"
 import { useViewportCamera } from "./use-viewport-camera"
 import { WorldRenderer } from "../explorer/components/WorldRenderer"
@@ -37,6 +37,7 @@ type SceneViewportProps = {
   selectedAreaId?: string
   navigationDisabled: boolean
   reducedMotion: boolean
+  headerActions?: ReactNode
   onEnterScene: (sceneId: string) => void
   onSelectTopic: (sceneId: string, elementId: string, label: string) => void
   onSelectArea: (sceneId: string, areaId: string, label: string) => void
@@ -51,6 +52,7 @@ export function SceneViewport({
   selectedAreaId,
   navigationDisabled,
   reducedMotion,
+  headerActions,
   onEnterScene,
   onSelectTopic,
   onSelectArea,
@@ -105,7 +107,11 @@ export function SceneViewport({
       aria-busy={animating}
       className="flex size-full min-h-0 flex-col bg-muted/20"
     >
-      <SceneViewportHeader title={sceneTitle} relativeZoom={relativeZoom} />
+      <SceneViewportHeader
+        title={sceneTitle}
+        relativeZoom={relativeZoom}
+        actions={headerActions}
+      />
 
       <div
         ref={viewportRef}

@@ -36,7 +36,7 @@ describe("ExplanationPanel Area selection", () => {
     const toolbar = returnButton.closest(
       '[data-slot="explanation-toolbar-overlay"]'
     )
-    expect(toolbar).toHaveClass("absolute", "inset-x-0", "justify-end")
+    expect(toolbar).toHaveClass("absolute", "inset-x-0", "justify-start")
     expect(screen.queryByRole("tab", { name: "설명" })).not.toBeInTheDocument()
     expect(screen.queryByRole("tab", { name: "퀴즈" })).not.toBeInTheDocument()
     expect(

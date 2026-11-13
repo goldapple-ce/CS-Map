@@ -1,10 +1,14 @@
+import type { ReactNode } from "react"
+
 /** 표시 방식에 맞는 Scene 제목과 확대 비율을 렌더링한다. */
 export function SceneViewportHeader({
   title,
   relativeZoom,
+  actions,
 }: {
   title: string
   relativeZoom: number
+  actions?: ReactNode
 }) {
   return (
     <div className="flex items-center justify-between border-b border-border px-5 py-3">
@@ -16,7 +20,10 @@ export function SceneViewportHeader({
           {title}
         </h1>
       </div>
-      <p className="mr-8 text-xs text-muted-foreground">{relativeZoom}%</p>
+      <div className="flex shrink-0 items-center gap-2">
+        <p className="text-xs text-muted-foreground">{relativeZoom}%</p>
+        {actions}
+      </div>
     </div>
   )
 }

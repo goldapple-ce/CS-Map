@@ -4,13 +4,15 @@ import "@testing-library/jest-dom/vitest"
 
 import type { ReactNode } from "react"
 import {
+  act,
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   MemoryRouter,
   Route,
@@ -23,18 +25,18 @@ import { ExploreRoute } from "../../../../src/app/routes/ExploreRoute"
 import { contentData } from "../../../../src/content/generated/content-data"
 
 const panel = vi.hoisted(() => ({
-  open: vi.fn(),
-  toggleVisibility: vi.fn(),
-  toggleReadingMode: vi.fn(),
-  handleResize: vi.fn(),
+  expandViewport: vi.fn(),
+  expandExplanation: vi.fn(),
+  restoreSplit: vi.fn(),
+  revealExplanation: vi.fn(),
+  handleExplanationResize: vi.fn(),
+  mode: "split" as "split" | "viewport-expanded" | "explanation-expanded",
 }))
 
 vi.mock("@/features/explorer/hooks/use-explanation-panel", () => ({
   useExplanationPanel: () => ({
     viewportPanelRef: { current: null },
     explanationPanelRef: { current: null },
-    collapsed: false,
-    mode: "split",
     ...panel,
   }),
 }))
@@ -44,8 +46,16 @@ vi.mock("@/features/explorer/hooks/use-reduce-motion", () => ({
 }))
 
 vi.mock("@/components/ui/resizable", () => ({
-  ResizablePanelGroup: ({ children }: { children: ReactNode }) => (
-    <div>{children}</div>
+  ResizablePanelGroup: ({
+    children,
+    orientation,
+  }: {
+    children: ReactNode
+    orientation: "horizontal" | "vertical"
+  }) => (
+    <div data-testid="panel-group" data-orientation={orientation}>
+      {children}
+    </div>
   ),
   ResizablePanel: ({ children }: { children: ReactNode }) => (
     <div>{children}</div>
@@ -59,6 +69,7 @@ vi.mock("@/features/viewport/SceneViewport", () => ({
     selectedSceneId,
     selectedElementId,
     selectedAreaId,
+    headerActions,
     onEnterScene,
     onSelectTopic,
     onSelectArea,
@@ -67,11 +78,13 @@ vi.mock("@/features/viewport/SceneViewport", () => ({
     selectedSceneId?: string
     selectedElementId?: string
     selectedAreaId?: string
+    headerActions?: ReactNode
     onEnterScene: (sceneId: string) => void
     onSelectTopic: (sceneId: string, elementId: string, label: string) => void
     onSelectArea: (sceneId: string, areaId: string, label: string) => void
   }) => (
-    <section>
+    <section data-testid="scene-viewport">
+      {headerActions}
       <output aria-label="focused scene">{sceneId}</output>
       <output aria-label="selected scene">{selectedSceneId}</output>
       <output aria-label="selected topic">{selectedElementId}</output>
@@ -113,13 +126,16 @@ vi.mock("@/features/explanation/ExplanationPanel", () => ({
   ExplanationPanel: ({
     sceneId,
     selection,
+    headerActions,
     onClearSelection,
   }: {
     sceneId: string
     selection?: { label: string }
+    headerActions?: ReactNode
     onClearSelection: () => void
   }) => (
-    <aside>
+    <aside data-testid="explanation-panel">
+      {headerActions}
       <output aria-label="panel scene">{sceneId}</output>
       <output aria-label="panel title">
         {selection?.label ?? "Scene 설명"}
@@ -131,10 +147,52 @@ vi.mock("@/features/explanation/ExplanationPanel", () => ({
   ),
 }))
 
+let landscape = true
+const orientationListeners = new Set<(event: MediaQueryListEvent) => void>()
+
+beforeEach(() => {
+  panel.mode = "split"
+  landscape = true
+  orientationListeners.clear()
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      get matches() {
+        return landscape
+      },
+      media: query,
+      onchange: null,
+      addEventListener: (
+        _type: "change",
+        listener: (event: MediaQueryListEvent) => void
+      ) => orientationListeners.add(listener),
+      removeEventListener: (
+        _type: "change",
+        listener: (event: MediaQueryListEvent) => void
+      ) => orientationListeners.delete(listener),
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => true,
+    }))
+  )
+})
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  vi.unstubAllGlobals()
 })
+
+function setLandscape(matches: boolean) {
+  landscape = matches
+  const event = { matches, media: "(orientation: landscape)" }
+
+  act(() => {
+    orientationListeners.forEach((listener) =>
+      listener(event as MediaQueryListEvent)
+    )
+  })
+}
 
 function LocationProbe() {
   const location = useLocation()
@@ -180,6 +238,27 @@ const rootRoute = contentData.routes.find(
 const redisRoute = contentData.routes.find(({ id }) => id === "server-redis")!
 const httpsRoute = contentData.routes.find(({ id }) => id === "https")!
 
+describe("Explorer Panel orientation", () => {
+  it("viewport 방향이 바뀌면 Panel 방향을 바꾸고 구독을 해제한다", () => {
+    const { unmount } = renderExplorer([rootRoute.path])
+
+    expect(screen.getByTestId("panel-group")).toHaveAttribute(
+      "data-orientation",
+      "horizontal"
+    )
+    expect(orientationListeners.size).toBe(1)
+
+    setLandscape(false)
+    expect(screen.getByTestId("panel-group")).toHaveAttribute(
+      "data-orientation",
+      "vertical"
+    )
+
+    unmount()
+    expect(orientationListeners.size).toBe(0)
+  })
+})
+
 describe("Explorer URL Fragment selection", () => {
   it("valid direct URL에서 Topic 선택과 Panel을 복원한다", async () => {
     renderExplorer([`${rootRoute.path}#browser`])
@@ -189,7 +268,7 @@ describe("Explorer URL Fragment selection", () => {
     )
     expect(screen.getByLabelText("selected topic")).toHaveTextContent("browser")
     expect(screen.getByLabelText("panel title")).toHaveTextContent("Browser")
-    await waitFor(() => expect(panel.open).toHaveBeenCalled())
+    await waitFor(() => expect(panel.revealExplanation).toHaveBeenCalled())
   })
 
   it("같은 Scene의 Topic·Area 선택과 해제를 history에 남기고 query를 보존한다", async () => {
@@ -269,13 +348,50 @@ describe("Explorer URL Fragment selection", () => {
   it("Panel UI 제어는 valid Fragment를 변경하지 않는다", () => {
     renderExplorer([`${rootRoute.path}#browser`])
 
-    fireEvent.click(screen.getByRole("button", { name: "읽기 모드 열기" }))
-    fireEvent.click(screen.getByRole("button", { name: "설명 패널 닫기" }))
+    const sceneViewport = within(screen.getByTestId("scene-viewport"))
+    const explanationPanel = within(screen.getByTestId("explanation-panel"))
+    fireEvent.click(
+      sceneViewport.getByRole("button", { name: "World Viewport 확장" })
+    )
+    fireEvent.click(
+      explanationPanel.getByRole("button", { name: "설명 패널 확장" })
+    )
 
-    expect(panel.toggleReadingMode).toHaveBeenCalled()
-    expect(panel.toggleVisibility).toHaveBeenCalled()
+    expect(panel.expandViewport).toHaveBeenCalled()
+    expect(panel.expandExplanation).toHaveBeenCalled()
     expect(screen.getByLabelText("현재 URL")).toHaveTextContent(
       `${rootRoute.path}#browser`
     )
+  })
+
+  it("Viewport 확장에서는 Scene Header에서 Split으로 복귀하고 설명 선택을 연다", async () => {
+    panel.mode = "viewport-expanded"
+    renderExplorer([`${rootRoute.path}#browser`])
+
+    const sceneViewport = within(screen.getByTestId("scene-viewport"))
+    fireEvent.click(
+      sceneViewport.getByRole("button", { name: "분할 화면으로 돌아가기" })
+    )
+
+    expect(panel.restoreSplit).toHaveBeenCalled()
+    await waitFor(() => expect(panel.revealExplanation).toHaveBeenCalled())
+    expect(
+      screen.queryByRole("button", { name: "설명 패널 확장" })
+    ).not.toBeInTheDocument()
+  })
+
+  it("Explanation 확장에서는 Explanation Header에서 Split으로 복귀한다", () => {
+    panel.mode = "explanation-expanded"
+    renderExplorer([rootRoute.path])
+
+    const explanationPanel = within(screen.getByTestId("explanation-panel"))
+    fireEvent.click(
+      explanationPanel.getByRole("button", { name: "분할 화면으로 돌아가기" })
+    )
+
+    expect(panel.restoreSplit).toHaveBeenCalled()
+    expect(
+      screen.queryByRole("button", { name: "World Viewport 확장" })
+    ).not.toBeInTheDocument()
   })
 })

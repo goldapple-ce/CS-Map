@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 
 import {
@@ -18,18 +18,44 @@ import { SceneViewport } from "@/features/viewport/SceneViewport"
 import { useSceneNavigation } from "./hooks/use-scene-navigation"
 import { useExplanationPanel } from "./hooks/use-explanation-panel"
 import { useReducedMotion } from "./hooks/use-reduce-motion"
-import { ExplorerPanelControls } from "./ExplorePanelControls"
+import { PanelExpandButton } from "./ExplorePanelControls"
 
 type ExplorerShellProps = {
   sceneId: string
 }
 
+const LANDSCAPE_QUERY = "(orientation: landscape)"
+
+/** Browser content viewport 방향을 분할 Panel 방향으로 변환한다. */
+function usePanelOrientation() {
+  const [landscape, setLandscape] = useState(() =>
+    typeof window.matchMedia === "function"
+      ? window.matchMedia(LANDSCAPE_QUERY).matches
+      : true
+  )
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return
+
+    const mediaQuery = window.matchMedia(LANDSCAPE_QUERY)
+    const handleChange = (event: MediaQueryListEvent) => {
+      setLandscape(event.matches)
+    }
+
+    mediaQuery.addEventListener("change", handleChange)
+    return () => mediaQuery.removeEventListener("change", handleChange)
+  }, [])
+
+  return landscape ? "horizontal" : "vertical"
+}
+
 /** Route와 World Viewport, Explanation Panel의 탐색 상태를 조립한다. */
 export function ExplorerShell({ sceneId }: ExplorerShellProps) {
   const panel = useExplanationPanel()
-  const { open: openExplanationPanel } = panel
+  const { revealExplanation } = panel
   const navigation = useSceneNavigation({ sceneId })
   const reducedMotion = useReducedMotion()
+  const panelOrientation = usePanelOrientation()
   const location = useLocation()
   const navigate = useNavigate()
   const parsedHash = useMemo(
@@ -61,15 +87,15 @@ export function ExplorerShell({ sceneId }: ExplorerShellProps) {
   }, [invalidHash, location.search, navigate, sceneId])
 
   useEffect(() => {
-    if (selectionKey) openExplanationPanel()
-  }, [openExplanationPanel, selectionKey])
+    if (selectionKey) revealExplanation()
+  }, [revealExplanation, selectionKey])
 
   /** 선택한 Topic 설명을 열고 접혀 있던 Panel을 펼친다. */
   const selectTopic = useCallback(
     (ownerSceneId: string, elementId: string) => {
       const route = contentRepository.findSceneRoute(ownerSceneId)
       if (!route) return
-      openExplanationPanel()
+      revealExplanation()
       navigate(
         explanationSelectionUrl(
           route.path,
@@ -78,14 +104,14 @@ export function ExplorerShell({ sceneId }: ExplorerShellProps) {
         )
       )
     },
-    [location.search, navigate, openExplanationPanel, sceneId]
+    [location.search, navigate, revealExplanation, sceneId]
   )
   /** 선택한 Area 설명을 열고 접혀 있던 Panel을 펼친다. */
   const selectArea = useCallback(
     (ownerSceneId: string, areaId: string) => {
       const route = contentRepository.findSceneRoute(ownerSceneId)
       if (!route) return
-      openExplanationPanel()
+      revealExplanation()
       navigate(
         explanationSelectionUrl(
           route.path,
@@ -94,7 +120,7 @@ export function ExplorerShell({ sceneId }: ExplorerShellProps) {
         )
       )
     },
-    [location.search, navigate, openExplanationPanel, sceneId]
+    [location.search, navigate, revealExplanation, sceneId]
   )
 
   const clearSelection = useCallback(() => {
@@ -105,21 +131,13 @@ export function ExplorerShell({ sceneId }: ExplorerShellProps) {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <main className="relative min-h-0 flex-1">
-        <div className="absolute top-4.5 right-3 z-30 flex items-center gap-1">
-          <ExplorerPanelControls
-            collapsed={panel.collapsed}
-            readingMode={panel.mode === "reading"}
-            onToggleVisibility={panel.toggleVisibility}
-            onToggleReadingMode={panel.toggleReadingMode}
-          />
-        </div>
-        <ResizablePanelGroup orientation="horizontal">
+        <ResizablePanelGroup orientation={panelOrientation}>
           <ResizablePanel
             id="scene-viewport"
             panelRef={panel.viewportPanelRef}
             defaultSize="62%"
             minSize="36%"
-            collapsible={panel.mode === "reading"}
+            collapsible={panel.mode !== "split"}
             collapsedSize="0%"
           >
             <SceneViewport
@@ -133,6 +151,19 @@ export function ExplorerShell({ sceneId }: ExplorerShellProps) {
               }
               navigationDisabled={navigation.navigationDisabled}
               reducedMotion={reducedMotion}
+              headerActions={
+                panel.mode !== "explanation-expanded" ? (
+                  <PanelExpandButton
+                    panelLabel="World Viewport"
+                    expanded={panel.mode === "viewport-expanded"}
+                    onToggle={
+                      panel.mode === "viewport-expanded"
+                        ? panel.restoreSplit
+                        : panel.expandViewport
+                    }
+                  />
+                ) : undefined
+              }
               onEnterScene={navigation.enterScene}
               onSelectTopic={selectTopic}
               onSelectArea={selectArea}
@@ -143,7 +174,7 @@ export function ExplorerShell({ sceneId }: ExplorerShellProps) {
           <ResizableHandle
             withHandle={panel.mode === "split"}
             className={
-              panel.mode === "reading"
+              panel.mode !== "split"
                 ? "pointer-events-none opacity-0"
                 : undefined
             }
@@ -154,16 +185,29 @@ export function ExplorerShell({ sceneId }: ExplorerShellProps) {
             panelRef={panel.explanationPanelRef}
             defaultSize="38%"
             minSize="26%"
-            maxSize={panel.mode === "reading" ? "100%" : "58%"}
-            collapsible
+            maxSize={panel.mode === "explanation-expanded" ? "100%" : "58%"}
+            collapsible={panel.mode !== "split"}
             collapsedSize="0%"
             onResize={({ asPercentage }) => {
-              panel.handleResize(asPercentage)
+              panel.handleExplanationResize(asPercentage)
             }}
           >
             <ExplanationPanel
               sceneId={sceneId}
               selection={selection}
+              headerActions={
+                panel.mode !== "viewport-expanded" ? (
+                  <PanelExpandButton
+                    panelLabel="설명 패널"
+                    expanded={panel.mode === "explanation-expanded"}
+                    onToggle={
+                      panel.mode === "explanation-expanded"
+                        ? panel.restoreSplit
+                        : panel.expandExplanation
+                    }
+                  />
+                ) : undefined
+              }
               onClearSelection={clearSelection}
             />
           </ResizablePanel>

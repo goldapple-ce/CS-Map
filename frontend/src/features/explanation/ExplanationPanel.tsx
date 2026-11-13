@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { BookOpenText, ListChecks } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -14,6 +14,7 @@ import type { ExplanationSelection } from "./explanation-selection"
 type ExplanationPanelProps = {
   sceneId: string
   selection?: ExplanationSelection
+  headerActions?: ReactNode
   onClearSelection: () => void
 }
 
@@ -21,6 +22,7 @@ type ExplanationPanelProps = {
 export function ExplanationPanel({
   sceneId,
   selection,
+  headerActions,
   onClearSelection,
 }: ExplanationPanelProps) {
   const scrollAreaRef = useRef<HTMLDivElement>(null)
@@ -70,6 +72,7 @@ export function ExplanationPanel({
       <ExplanationHeader
         title={panelTitle}
         kind={selection?.kind ?? activeTab}
+        actions={headerActions}
       />
       <Tabs
         value={selection ? "explanation" : activeTab}
