@@ -32,7 +32,7 @@ export function AppHeader() {
   }
 
   return (
-    <header className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
+    <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
       <Link
         to="/"
         aria-label="홈으로 이동"
@@ -40,8 +40,9 @@ export function AppHeader() {
       >
         <img src={logo} alt="CS Map" className="h-8 w-auto" />
       </Link>
-
-      <Search />
+      <div className="@container flex min-w-0 flex-1 justify-center">
+        <Search />
+      </div>
       <div className="flex items-center gap-1">
         <Link
           to="/quiz"

@@ -45,10 +45,12 @@ export function Search() {
         render={
           <Button
             variant="outline"
-            className="w-sm justify-start gap-2 font-normal text-muted-foreground"
+            className="w-full max-w-sm min-w-0 justify-start gap-2 font-normal text-muted-foreground"
           >
-            <SearchIcon />
-            전체 Topic 탐색
+            <SearchIcon className="shrink-0" />
+            <span className="hidden truncate @min-[180px]:inline">
+              전체 Topic 탐색
+            </span>
           </Button>
         }
       />
