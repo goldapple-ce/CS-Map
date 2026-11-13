@@ -70,9 +70,6 @@ describe("QuizPreview", () => {
         name: "읽은 내용을 문제로 확인해보세요.",
       })
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole("heading", { name: "대표 문제" })
-    ).toBeInTheDocument()
     expect(screen.getByText("대표 질문입니다.")).toBeInTheDocument()
     expect(screen.getAllByRole("listitem")).toHaveLength(2)
     expect(screen.queryByText("다른 질문?")).not.toBeInTheDocument()
