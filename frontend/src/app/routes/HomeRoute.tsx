@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom"
+import exploreVideo from "/example.mp4"
 
 import { contentRepository } from "@/content/content-repository"
 import { contentData } from "@/content/generated/content-data"
@@ -22,7 +23,18 @@ export function HomeRoute() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-5 py-8">
-      <Hero />
+      <div className="flex flex-col items-center justify-between gap-8 md:flex-row">
+        <Hero />
+        <video
+          src={exploreVideo}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="w-full min-w-0 rounded-lg border border-border"
+        />
+      </div>
+
       <section aria-labelledby="first-topic-title" className="space-y-1">
         <h2
           id="first-topic-title"

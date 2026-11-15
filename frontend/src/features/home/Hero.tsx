@@ -21,12 +21,15 @@ export function Hero() {
   }, [])
 
   return (
-    <div className="flex flex-col items-center space-y-3 text-center">
+    <div className="shrink-0 space-y-3 text-center md:text-left">
       <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-        흩어진 <span className="text-primary">CS</span> 지식을 연결하세요.
+        흩어진 CS 지식을 <br className="hidden md:block" />
+        <span className="whitespace-nowrap">
+          <span className="text-primary">연결</span>하세요.
+        </span>
       </h1>
       <div className="text-base text-muted-foreground sm:text-lg lg:text-xl">
-        <p>하나의 질문에서 시작해, 연결된 개념을 카드로 탐색할 수 있어요.</p>
+        <p>카드를 클릭하며 연결된 개념을 탐색해보세요.</p>
         <p>
           <span className="font-semibold text-foreground tabular-nums">
             <NumberFlow
