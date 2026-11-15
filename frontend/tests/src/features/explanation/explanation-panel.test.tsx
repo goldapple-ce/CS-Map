@@ -33,32 +33,31 @@ describe("ExplanationPanel Area selection", () => {
       name: "현재 Scene 설명으로 돌아가기",
     })
     expect(returnButton).toBeInTheDocument()
-    const toolbar = returnButton.closest(
-      '[data-slot="explanation-toolbar-overlay"]'
-    )
-    expect(toolbar).toHaveClass("absolute", "inset-x-0", "justify-start")
+    const toolbar = returnButton.closest('[data-slot="explanation-toolbar"]')
+    expect(toolbar).toBeInTheDocument()
+    expect(toolbar).not.toHaveClass("absolute")
     expect(screen.queryByRole("tab", { name: "설명" })).not.toBeInTheDocument()
     expect(screen.queryByRole("tab", { name: "퀴즈" })).not.toBeInTheDocument()
     expect(
       returnButton.closest('[data-slot="scroll-area-viewport"]')
-    ).toBeNull()
+    ).toBeInTheDocument()
 
     fireEvent.click(returnButton)
     expect(onClearSelection).toHaveBeenCalledOnce()
   })
 
-  it("선택이 없으면 floating toolbar에서 설명과 퀴즈를 전환한다", () => {
+  it("선택이 없으면 스크롤 콘텐츠 상단에서 설명과 퀴즈를 전환한다", () => {
     render(
-      <ExplanationPanel
-        sceneId="server-redis"
-        onClearSelection={vi.fn()}
-      />
+      <ExplanationPanel sceneId="server-redis" onClearSelection={vi.fn()} />
     )
 
     const quizTab = screen.getByRole("tab", { name: "퀴즈" })
     expect(
-      quizTab.closest('[data-slot="explanation-toolbar-overlay"]')
-    ).toHaveClass("absolute", "inset-x-0", "justify-start")
+      quizTab.closest('[data-slot="explanation-toolbar"]')
+    ).toBeInTheDocument()
+    expect(
+      quizTab.closest('[data-slot="scroll-area-viewport"]')
+    ).toBeInTheDocument()
     expect(
       screen.queryByRole("button", {
         name: "현재 Scene 설명으로 돌아가기",
