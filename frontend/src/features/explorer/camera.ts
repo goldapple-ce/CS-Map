@@ -15,6 +15,8 @@ export type ViewportSize = {
   height: number
 }
 
+const GRID_SCENE_VERTICAL_PADDING_RATIO = 0.02
+
 /** 여백을 포함한 Bounds 전체가 Viewport에 들어오는 Camera를 계산한다. */
 export function cameraForBounds(
   bounds: WorldBounds,
@@ -39,12 +41,16 @@ export function cameraForGridScene(
   worldScale: number,
   viewport: ViewportSize
 ): CameraState {
+  // Area Label처럼 Grid 위아래로 돌출되는 요소가 화면 경계에 잘리지 않게 한다.
+  const usableHeight =
+    viewport.height * (1 - GRID_SCENE_VERTICAL_PADDING_RATIO * 2)
+
   return {
     centerX: bounds.x + bounds.width / 2,
     centerY: bounds.y + bounds.height / 2,
     scale: Math.min(
       viewport.width / Math.max(SCENE_GRID_WIDTH * worldScale, 0.0001),
-      viewport.height / Math.max(SCENE_GRID_HEIGHT * worldScale, 0.0001)
+      usableHeight / Math.max(SCENE_GRID_HEIGHT * worldScale, 0.0001)
     ),
   }
 }

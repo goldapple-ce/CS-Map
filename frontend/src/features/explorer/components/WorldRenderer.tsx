@@ -187,7 +187,7 @@ export function WorldRenderer({
                 const childProjectedWidth = targetChildren.get(
                   `${scene.id}/${element.id}`
                 )
-                if (!box || (childProjectedWidth ?? 0) >= 280) return null
+                if (!box || (childProjectedWidth ?? 0) >= 200) return null
 
                 return (
                   <SceneNode

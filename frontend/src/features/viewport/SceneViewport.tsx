@@ -113,14 +113,9 @@ export function SceneViewport({
         actions={headerActions}
       />
 
-      <div
-        ref={viewportRef}
-        className="relative min-h-0 flex-1 overflow-hidden"
-      >
-        <div className="absolute top-4 left-4 z-10">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex w-full shrink-0 justify-between gap-2 bg-background px-4 pt-4">
           <ViewportBreadcrumb />
-        </div>
-        <div className="absolute top-4 right-4 z-10">
           <LightFlowControls
             lightFlows={lightFlows}
             playing={lightFlow.status === "playing"}
@@ -128,34 +123,37 @@ export function SceneViewport({
             onPlay={lightFlow.play}
           />
         </div>
-        <LightFlowRenderProvider
-          activeEdgeIds={lightFlow.activeEdgeIds}
-          activeNodeIds={activeLightFlowNodeIds}
-          nodeState={
-            lightFlow.phase === "source" || lightFlow.phase === "target"
-              ? lightFlow.phase
-              : undefined
-          }
-          playbackKey={
-            lightFlow.activeFlowId && lightFlow.activeStageIndex !== undefined
-              ? `${lightFlow.runToken}-${lightFlow.activeFlowId}-${lightFlow.activeStageIndex}`
-              : undefined
-          }
-        >
-          <WorldRenderer
-            layout={world.layout}
-            camera={cameraState}
-            viewport={viewport}
-            focusedSceneId={world.focusedSceneId}
-            selectedSceneId={selectedSceneId}
-            selectedElementId={selectedElementId}
-            selectedAreaId={selectedAreaId}
-            navigationDisabled={navigationDisabled || animating}
-            onEnterScene={enterScene}
-            onSelectTopic={onSelectTopic}
-            onSelectArea={onSelectArea}
-          />
-        </LightFlowRenderProvider>
+        <div ref={viewportRef} className="relative min-h-0 flex-1">
+          <LightFlowRenderProvider
+            activeEdgeIds={lightFlow.activeEdgeIds}
+            activeNodeIds={activeLightFlowNodeIds}
+            nodeState={
+              lightFlow.phase === "source" || lightFlow.phase === "target"
+                ? lightFlow.phase
+                : undefined
+            }
+            playbackKey={
+              lightFlow.activeFlowId &&
+              lightFlow.activeStageIndex !== undefined
+                ? `${lightFlow.runToken}-${lightFlow.activeFlowId}-${lightFlow.activeStageIndex}`
+                : undefined
+            }
+          >
+            <WorldRenderer
+              layout={world.layout}
+              camera={cameraState}
+              viewport={viewport}
+              focusedSceneId={world.focusedSceneId}
+              selectedSceneId={selectedSceneId}
+              selectedElementId={selectedElementId}
+              selectedAreaId={selectedAreaId}
+              navigationDisabled={navigationDisabled || animating}
+              onEnterScene={enterScene}
+              onSelectTopic={onSelectTopic}
+              onSelectArea={onSelectArea}
+            />
+          </LightFlowRenderProvider>
+        </div>
       </div>
     </section>
   )
