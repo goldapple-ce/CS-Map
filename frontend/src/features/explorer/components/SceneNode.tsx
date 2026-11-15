@@ -51,6 +51,7 @@ const stateLabels: Record<SceneNodeState, string> = {
 type SceneNodeProps = {
   element: SceneNodeElement
   layout: LayoutBox
+  projection?: SceneNodeProjection
   state: SceneNodeState
   density?: SceneNodeDensity
   lightFlowState?: LightFlowNodeState
@@ -60,10 +61,17 @@ type SceneNodeProps = {
   onSelectTopic?: (elementId: string, label: string) => void
 }
 
+export type SceneNodeProjection = {
+  originX: number
+  originY: number
+  scale: number
+}
+
 /** Scene Node를 탐색 또는 설명 선택이 가능한 HTML 요소로 표시한다. */
 export function SceneNode({
   element,
   layout,
+  projection = { originX: 0, originY: 0, scale: 1 },
   state,
   density = "near",
   lightFlowState,
@@ -72,6 +80,10 @@ export function SceneNode({
   onSelectTopic,
 }: SceneNodeProps) {
   const { x, y, width, height } = layout
+  const projectedX = projection.originX + x * projection.scale
+  const projectedY = projection.originY + y * projection.scale
+  const projectedWidth = width * projection.scale
+  const projectedHeight = height * projection.scale
   const label = element.label
   const labelLines = label.split(/\r?\n|\\n/u)
   const accessibleLabel = normalizedSceneNodeLabel(label)
@@ -155,8 +167,22 @@ export function SceneNode({
   }
 
   return (
-    <foreignObject x={x} y={y} width={width} height={height} overflow="visible">
-      <div className="group relative size-full">
+    <foreignObject
+      x={projectedX}
+      y={projectedY}
+      width={projectedWidth}
+      height={projectedHeight}
+      overflow="visible"
+    >
+      <div
+        className="group relative"
+        style={{
+          width,
+          height,
+          transform: `scale(${projection.scale})`,
+          transformOrigin: "top left",
+        }}
+      >
         {nodeContent}
         {preview ? (
           <span

@@ -138,59 +138,67 @@ export function WorldRenderer({
           )
 
           return (
-            <g
-              key={scene.id}
-              transform={`translate(${screenX} ${screenY}) scale(${renderScale})`}
-            >
-              {isFocused
-                ? scene.areas.map((area) => (
-                    <SceneArea
-                      key={area.id}
-                      area={area}
-                      sceneWidth={localLayout.width}
-                      sceneHeight={localLayout.height}
-                      columns={scene.layout.columns}
-                      rows={scene.layout.rows}
-                      selected={
-                        scene.id === selectedSceneId &&
-                        area.id === selectedAreaId
+            <g key={scene.id}>
+              <g
+                transform={`translate(${screenX} ${screenY}) scale(${renderScale})`}
+              >
+                {isFocused
+                  ? scene.areas.map((area) => (
+                      <SceneArea
+                        key={area.id}
+                        area={area}
+                        sceneWidth={localLayout.width}
+                        sceneHeight={localLayout.height}
+                        columns={scene.layout.columns}
+                        rows={scene.layout.rows}
+                        selected={
+                          scene.id === selectedSceneId &&
+                          area.id === selectedAreaId
+                        }
+                        disabled={navigationDisabled}
+                        onSelect={(areaId, label) =>
+                          onSelectArea(scene.id, areaId, label)
+                        }
+                      />
+                    ))
+                  : null}
+                {edges.map((element) => {
+                  const points = localLayout.edges.get(element.id)
+                  return points ? (
+                    <SceneEdge
+                      key={
+                        isFocused && lightFlow.activeEdgeIds.has(element.id)
+                          ? `${element.id}-${lightFlow.playbackKey}`
+                          : element.id
                       }
-                      disabled={navigationDisabled}
-                      onSelect={(areaId, label) =>
-                        onSelectArea(scene.id, areaId, label)
+                      element={element}
+                      points={points}
+                      contextual={!isFocused}
+                      lightFlowActive={
+                        isFocused && lightFlow.activeEdgeIds.has(element.id)
                       }
                     />
-                  ))
-                : null}
-              {edges.map((element) => {
-                const points = localLayout.edges.get(element.id)
-                return points ? (
-                  <SceneEdge
-                    key={
-                      isFocused && lightFlow.activeEdgeIds.has(element.id)
-                        ? `${element.id}-${lightFlow.playbackKey}`
-                        : element.id
-                    }
-                    element={element}
-                    points={points}
-                    contextual={!isFocused}
-                    lightFlowActive={
-                      isFocused && lightFlow.activeEdgeIds.has(element.id)
-                    }
-                  />
-                ) : null
-              })}
+                  ) : null
+                })}
+              </g>
+
               {nodes.map((element) => {
                 const box = localLayout.nodes.get(element.id)
                 const childProjectedWidth = targetChildren.get(
                   `${scene.id}/${element.id}`
                 )
                 if (!box || (childProjectedWidth ?? 0) >= 280) return null
+
                 return (
                   <SceneNode
                     key={element.id}
                     element={element}
                     layout={box}
+                    projection={{
+                      originX: screenX,
+                      originY: screenY,
+                      scale: renderScale,
+                    }}
                     state={nodeState(
                       element,
                       scene.id,

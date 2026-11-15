@@ -10,6 +10,38 @@ import { SceneNode } from "../../../../src/features/explorer/components/SceneNod
 afterEach(cleanup)
 
 describe("SceneNode label", () => {
+  it("SVG Group scale 대신 화면 좌표와 HTML scale로 Node를 투영한다", () => {
+    const { container } = render(
+      <svg>
+        <SceneNode
+          element={{
+            id: "projected-node",
+            kind: "node",
+            label: "Projected",
+            grid: { row: 1, col: 1 },
+          }}
+          layout={{ x: 40, y: 20, width: 130, height: 80 }}
+          projection={{ originX: 100, originY: 50, scale: 0.5 }}
+          state="interactive"
+        />
+      </svg>
+    )
+
+    const foreignObject = container.querySelector("foreignObject")!
+    const htmlLayer = foreignObject.firstElementChild as HTMLElement
+
+    expect(foreignObject).toHaveAttribute("x", "120")
+    expect(foreignObject).toHaveAttribute("y", "60")
+    expect(foreignObject).toHaveAttribute("width", "65")
+    expect(foreignObject).toHaveAttribute("height", "40")
+    expect(htmlLayer).toHaveStyle({
+      width: "130px",
+      height: "80px",
+      transform: "scale(0.5)",
+      transformOrigin: "top left",
+    })
+  })
+
   it("작성된 줄바꿈만 유지하며 긴 줄은 font-size를 축소한다", () => {
     const { container } = render(
       <svg>
