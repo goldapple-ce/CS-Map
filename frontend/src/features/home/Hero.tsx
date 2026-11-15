@@ -21,9 +21,9 @@ export function Hero() {
   }, [])
 
   return (
-    <div className="shrink-0 space-y-3 text-center md:text-left">
+    <div className="shrink-0 space-y-3 text-center lg:text-left">
       <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-        흩어진 CS 지식을 <br className="hidden md:block" />
+        흩어진 CS 지식을 <br className="hidden lg:block" />
         <span className="whitespace-nowrap">
           <span className="text-primary">연결</span>하세요.
         </span>
