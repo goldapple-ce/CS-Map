@@ -1,5 +1,5 @@
 import type { Scene, SceneLightFlow } from "@shared/content/types"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import {
   LIGHT_FLOW_EDGE_DURATION_MS,
@@ -39,6 +39,8 @@ export function useLightFlowPlayback({
   lightFlows,
   blocked,
 }: UseLightFlowPlaybackOptions) {
+  const autoEntrySceneRef = useRef<string | undefined>(undefined)
+  const autoPlayPendingRef = useRef(false)
   const [status, setStatus] = useState<PlaybackStatus>("idle")
   const [playbackSceneId, setPlaybackSceneId] = useState<string>()
   const [activeFlowId, setActiveFlowId] = useState<string>()
@@ -91,8 +93,8 @@ export function useLightFlowPlayback({
     setPhase("source")
   }, [])
 
-  /** 선택한 Flow를 첫 단계부터 재생하거나 완료된 Flow를 다시 재생한다. */
-  const play = useCallback(
+  /** 선택한 Flow를 첫 단계부터 시작한다. */
+  const startPlayback = useCallback(
     (flowId: string) => {
       if (blocked || resolvedStatus === "playing") return
       const flow = lightFlows.find((candidate) => candidate.id === flowId)
@@ -107,11 +109,46 @@ export function useLightFlowPlayback({
     [blocked, lightFlows, resolvedStatus, sceneId]
   )
 
+  /** 선택한 Flow를 첫 단계부터 재생하거나 완료된 Flow를 다시 재생한다. */
+  const play = useCallback(
+    (flowId: string) => {
+      autoPlayPendingRef.current = false
+      startPlayback(flowId)
+    },
+    [startPlayback]
+  )
+
+  /** Scene 진입마다 첫 번째 Flow의 자동 재생을 한 번 준비한다. */
+  useEffect(() => {
+    if (autoEntrySceneRef.current === sceneId) return
+    autoEntrySceneRef.current = sceneId
+    autoPlayPendingRef.current = true
+  }, [sceneId])
+
   useEffect(() => {
     if (!blocked || resolvedStatus !== "playing") return
     const timeout = window.setTimeout(cancel, 0)
     return () => window.clearTimeout(timeout)
   }, [blocked, cancel, resolvedStatus])
+
+  /** Camera 전환이 끝나면 준비된 첫 번째 Flow만 자동으로 시작한다. */
+  useEffect(() => {
+    const firstFlow = lightFlows[0]
+    if (
+      !autoPlayPendingRef.current ||
+      blocked ||
+      !firstFlow ||
+      resolvedStatus === "playing"
+    ) {
+      return
+    }
+    const timeout = window.setTimeout(() => {
+      if (!autoPlayPendingRef.current) return
+      autoPlayPendingRef.current = false
+      startPlayback(firstFlow.id)
+    }, 0)
+    return () => window.clearTimeout(timeout)
+  }, [blocked, lightFlows, resolvedStatus, startPlayback])
 
   useEffect(() => {
     if (
