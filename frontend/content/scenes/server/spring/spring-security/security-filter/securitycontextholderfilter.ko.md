@@ -1,38 +1,58 @@
 # 한눈에 보기
 
-`SecurityContextHolderFilter`는 요청이 시작될 때 저장되어 있던 SecurityContext를 불러와 현재 요청에서 사용할 수 있게 준비하는 Filter입니다.
-
-세션 기반 로그인에서는 이전 요청에서 저장한 로그인 정보를 다음 요청에서 복원할 때 중요한 역할을 합니다.
-
----
-
-# 동작 방식
-
-1. `SecurityContextRepository`에서 현재 요청과 연결된 SecurityContext를 찾습니다.
-2. 찾은 Context를 `SecurityContextHolder`에서 사용할 수 있게 설정합니다.
-3. 뒤쪽 Security Filter들이 Context 안의 Authentication을 사용합니다.
-4. 요청 처리가 끝나면 현재 실행 흐름의 Context를 정리합니다.
-
-SecurityContextHolderFilter는 Context를 불러오지만 변경된 Context를 자동으로 저장하지는 않습니다. 인증 결과를 다음 요청에서도 유지해야 한다면 인증 성공 처리에서 SecurityContextRepository에 저장해야 합니다.
+SecurityContextHolderFilter는 `SecurityContextHolder의 요청 단위 생명주기를 관리`합니다.
+요청 처리 시작 시 `SecurityContextRepository에서 제공하는 Supplier를 설정`하여 SecurityContext를 지연 조회할 수 있도록 합니다.
+요청 처리가 종료되면 SecurityContextHolder에 저장된 정보를 제거합니다.
 
 ---
 
-# 개발자가 개입하는 지점
+# SecurityContextHolderFilter란?
 
-보통 개발자가 SecurityContextHolderFilter를 직접 생성하거나 호출할 지점은 없습니다.  
-다만, 이 구조를 알면 현재 요청에서는 인증됐지만 다음 요청에서 다시 익명 사용자로 보이는 문제를 추적하는 데 도움이 됩니다.
-
----
-
-# 헷갈리기 쉬운 점
-
-## 불러오기와 저장은 다릅니다
-
-SecurityContextHolderFilter의 중심 역할은 저장된 Context를 불러와 현재 요청에 연결하는 것입니다. 다음 요청을 위한 저장은 별도 성공 처리와 Repository가 담당합니다.
+SecurityContextHolderFilter는 `SecurityContextRepository`에서 `SecurityContext를 조회`하여 `SecurityContextHolder에 설정`하는 Filter입니다.
+이를 통해 이후 실행되는 Security Filter들은 SecurityContextHolder를 통해 기존 인증 정보에 접근할 수 있습니다.
+또한 요청 처리가 종료되면 SecurityContextHolder에 저장된 정보를 제거하는 역할을 수행합니다.
 
 ---
 
-# 참고 자료
+## SecurityContextHolderFilter의 동작
 
-- [Spring Security — SecurityContextHolderFilter API](https://docs.spring.io/spring-security/reference/api/java/org/springframework/security/web/context/SecurityContextHolderFilter.html)
-- [Spring Security — Authentication Persistence](https://docs.spring.io/spring-security/reference/servlet/authentication/persistence.html)
+```java
+public class SecurityContextHolderFilter extends GenericFilterBean {
+
+    private final SecurityContextRepository securityContextRepository;
+    private SecurityContextHolderStrategy securityContextHolderStrategy = SecurityContextHolder.getContextHolderStrategy();
+
+    private void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
+        Supplier<SecurityContext> deferredContext = this.securityContextRepository.loadDeferredContext(request);
+
+        try {
+            this.securityContextHolderStrategy.setDeferredContext(deferredContext);
+            chain.doFilter(request, response);
+        } finally {
+            this.securityContextHolderStrategy.clearContext();
+        }
+    }
+}
+```
+
+1. `loadDeferredContext()`: SecurityContextRepository로부터 SecurityContext를 지연 조회할 수 있는 Supplier를 가져옵니다.
+2. `setDeferredContext()`: SecurityContextHolder에 Supplier를 설정합니다.
+3. `chain.doFilter()`: 다음 Security Filter를 실행합니다.
+4. `clearContext()`: 요청 처리가 종료되면 SecurityContextHolder에 저장된 정보를 제거합니다.
+
+---
+
+# 왜 지연 조회를 사용할까?
+
+`모든 HTTP 요청에서 인증 정보가 필요한 것은 아닙니다.` 예를 들어 permitAll()로 설정된 요청은 인증 정보를 조회하지 않고도 인가를 처리할 수 있습니다.
+따라서 SecurityContext를 즉시 조회하는 것이 아니라 Supplier를 등록하고, 실제 인증 정보가 필요한 시점에 조회하도록 구성되어 있습니다.
+
+---
+
+# 왜 finally에서 SecurityContext를 제거할까?
+
+`SecurityContextHolder는 기본적으로 ThreadLocal을 이용`하여 인증 정보를 관리합니다.
+하지만 Tomcat과 같은 Servlet Container는 Thread Pool을 사용하므로 요청 처리가 종료된 이후에도 Thread가 재사용됩니다.
+
+인증 정보를 제거하지 않으면 이후 동일한 Thread에서 처리되는 요청이 `이전 사용자의 인증 정보를 참조할 수 있습니다.`
+이를 방지하기 위해 finally에서 clearContext()를 호출하여 예외 발생 여부와 관계없이 인증 정보를 제거합니다.
