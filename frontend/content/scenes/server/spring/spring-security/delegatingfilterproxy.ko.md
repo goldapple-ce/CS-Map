@@ -1,44 +1,62 @@
 # 한눈에 보기
 
-Servlet Container가 받은 요청을 Spring Container가 관리하는 Filter Bean에 전달하는 연결 장치입니다.
-
-Servlet Container는 Spring Bean을 직접 알지 못합니다. `DelegatingFilterProxy`는 두 Container 사이에서 요청을 넘겨주며 인증이나 인가를 직접 수행하지는 않습니다.
-
-Spring Security에서는 보통 `springSecurityFilterChain`이라는 이름의 `FilterChainProxy` Bean이 위임 대상입니다.
+DelegatingFilterProxy는 `Servlet Container와 Spring Container를 연결하는 Filter`입니다.
+Spring Container에서 Filter Bean을 조회하고 요청 처리를 위임합니다.
+Spring Security에서는 FilterChainProxy에 요청 처리를 위임합니다.
 
 ---
 
-# 동작 방식
+# DelegatingFilterProxy
 
-1. Servlet FilterChain이 DelegatingFilterProxy를 호출합니다.
-2. DelegatingFilterProxy가 Spring Container에서 대상 Filter Bean을 찾습니다.
-3. 찾은 Bean의 `doFilter()`를 호출해 처리를 위임합니다.
-4. Spring Security 처리가 원래 체인을 계속 진행하면 뒤쪽 Servlet Filter와 DispatcherServlet이 호출됩니다.
+DelegatingFilterProxy는 `Servlet Container`에서 실행되는 Filter와 `Spring Container`에서 관리하는 Bean을 `연결하기 위한 Filter`입니다.
+자체적으로 인증이나 인가를 수행하지 않으며, Spring Container에서 관리하는 Filter Bean에 요청 처리를 위임합니다.
 
 ---
 
-# 개발자가 개입하는 지점
+# 왜 DelegatingFilterProxy가 필요할까?
 
-일반적인 Spring Boot 애플리케이션에서 개발자가 DelegatingFilterProxy를 직접 생성하거나 호출할 지점은 없습니다.
+`Servlet Filter`는 기본적으로 Servlet Container에서 생성하고 관리하므로 Spring의 의존성 주입이나 `Bean 관리 기능을 이용할 수 없습니다.`
+이를 해결하기 위해 Spring Framework는 Servlet Container와 Spring Container를 연결하는 DelegatingFilterProxy를 제공합니다.
 
-다만 이 구조를 알면 Servlet FilterChain에는 들어왔지만 Spring Security Filter가 실행되지 않는 문제, `springSecurityFilterChain` Bean 탐색 실패와 custom Filter 중복 실행 문제를 추적하는 데 도움이 됩니다.
+DelegatingFilterProxy는 Servlet Container에 Filter로 등록되지만, 실제 요청 처리는 Spring Container에서 관리하는 Filter Bean에 위임합니다.
+이를 통해 Filter에서도 `Spring의 의존성 주입과 Bean 생명주기 관리 기능을 이용할 수 있습니다.`
 
----
-
-# 헷갈리기 쉬운 점
-
-## DelegatingFilterProxy가 보안 검사를 하는 것은 아닙니다
-
-실제 SecurityFilterChain 선택과 Security Filter 실행은 위임 대상인 `FilterChainProxy`가 담당합니다. DelegatingFilterProxy는 호출만 전달합니다.
-
-## 두 Container는 다릅니다
-
-- Servlet Container: Servlet, Servlet Filter와 HTTP 요청 처리 관리
-- Spring Container: Bean 생성, 의존성 주입과 lifecycle 관리
+Spring Security 역시 이러한 구조를 활용하여 Spring Container에서 관리하는 보안 컴포넌트들을 사용할 수 있도록 구성되어 있습니다.
 
 ---
 
-# 참고 자료
+# DelegatingFilterProxy의 동작
 
-- [Spring Security — DelegatingFilterProxy](https://docs.spring.io/spring-security/reference/servlet/architecture.html#servlet-delegatingfilterproxy)
-- [Spring Framework — DelegatingFilterProxy API](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/filter/DelegatingFilterProxy.html)
+실제 코드를 보면 Spring Container에서 Filter Bean을 조회하고, 해당 Filter의 `doFilter()`를 호출하는 구조로 이루어져 있습니다.
+
+```java
+public class DelegatingFilterProxy extends GenericFilterBean {
+
+    private String targetBeanName;
+    private volatile Filter delegate;
+
+    protected Filter initDelegate(WebApplicationContext wac) throws ServletException {
+        String targetBeanName = getTargetBeanName();
+        Assert.state(targetBeanName != null, "No target bean name set");
+
+        Filter delegate = wac.getBean(targetBeanName, Filter.class);
+
+        if (isTargetFilterLifecycle()) {
+            delegate.init(getFilterConfig());
+        }
+
+        return delegate;
+    }
+
+    protected void invokeDelegate(Filter delegate, ServletRequest request, ServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+        delegate.doFilter(request, response, filterChain);
+    }
+}
+```
+
+- `targetBeanName`: 요청 처리를 위임할 Spring Bean의 이름입니다.
+- `delegate`: Spring Container에서 조회한 Filter Bean입니다.
+- `initDelegate()`: Spring Container에서 Filter Bean을 조회합니다.
+- `invokeDelegate()`: 조회한 Filter Bean에 요청 처리를 위임합니다.
+
+조회한 Filter Bean은 내부 필드에 저장되므로 매 요청마다 Spring Container에서 조회하지 않습니다.

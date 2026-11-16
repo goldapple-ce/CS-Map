@@ -1,15 +1,50 @@
 - question: 인증과 인가는 각각 무엇을 확인하나요?
   answer: 인증은 사용자가 누구인지 확인하고, 인가는 확인된 사용자가 요청을 수행할 권한이 있는지 판단합니다.
 
-- question: DelegatingFilterProxy가 요청을 직접 모두 처리하나요?
-  answer: 아니요. Spring Bean인 FilterChainProxy에 처리를 위임합니다.
+- question: Spring Security는 왜 Interceptor가 아닌 Servlet Filter를 기반으로 인증과 인가를 처리하나요?
+  answer: |
+    Interceptor는 Spring MVC에서 제공하는 기능으로, 이를 기반으로 보안 처리를 수행하면 Spring MVC에 종속됩니다.
+    Spring Security는 특정 웹 프레임워크에 종속되지 않고 보안 기능을 제공하기 위해 Servlet 표준 기술인 Filter를 사용합니다.
+    이를 통해 Spring MVC를 사용하지 않는 Servlet 기반 애플리케이션에서도 동일한 보안 처리 구조를 사용할 수 있습니다.
 
-- question: FilterChainProxy는 여러 SecurityFilterChain 중 무엇을 선택하나요?
-  answer: 현재 요청과 처음 일치하는 SecurityFilterChain을 선택합니다.
+- question: DelegatingFilterProxy는 왜 필요하며, Spring Security에서 어떤 역할을 수행하나요?
+  answer: |
+    Servlet Container와 Spring Container는 서로 다른 객체 관리 체계를 가지고 있습니다.
+    따라서 Servlet Container에서 직접 생성한 Filter는 Spring의 의존성 주입을 받을 수 없습니다.
+    이를 해결하기 위해 Spring Framework는 DelegatingFilterProxy를 제공합니다.
+    Spring Security는 DelegatingFilterProxy를 Servlet Container에 등록하고, Spring Container에서 관리하는 FilterChainProxy에 요청 처리를 위임함으로써 Spring의 의존성 주입과 Bean 관리 기능을 활용합니다.
 
-- question: 모든 요청에 같은 Security Filter 목록이 적용되나요?
-  answer: 아니요. 여러 SecurityFilterChain이 있으면 요청 경로에 따라 다른 인증 방식과 보안 정책을 적용할 수 있습니다.
+- question: FilterChainProxy의 역할은 무엇이며, 여러 SecurityFilterChain이 존재하는 이유는 무엇인가요?
+  answer: |
+    FilterChainProxy는 여러 SecurityFilterChain을 관리하며, 현재 요청에 일치하는 첫 번째 SecurityFilterChain을 선택합니다.
+    선택된 SecurityFilterChain에서 Filter 목록을 가져와 VirtualFilterChain을 통해 순차적으로 실행합니다.
+    여러 SecurityFilterChain을 구성할 수 있는 이유는 요청에 따라 인증 방식, 인증 정보 관리 방식, CSRF 검증 등의 보안 처리 과정이 달라질 수 있기 때문입니다.
 
-- question: SecurityContextHolder와 SecurityContextRepository의 역할은 어떻게 다른가요?
-  answer: SecurityContextHolder는 현재 요청에서 인증 정보에 접근하게 하고, SecurityContextRepository는 다음 요청에서도 쓰도록 인증 정보를 불러오고 저장합니다.
+- question: SecurityFilterChain과 VirtualFilterChain의 역할은 무엇이며, 두 컴포넌트를 분리한 이유는 무엇인가요?
+  answer: |
+    SecurityFilterChain은 요청의 매칭 조건과 적용할 Security Filter 목록을 관리하는 객체이며, VirtualFilterChain은 해당 Filter들을 순차적으로 실행하는 객체입니다.
+    SecurityFilterChain은 여러 요청에서 공유되는 객체인 반면, VirtualFilterChain은 현재 실행 중인 Filter의 위치를 관리하므로 요청마다 독립적으로 생성되어야 합니다.
+    따라서 Filter의 구성 정보와 요청별 실행 상태를 분리하기 위해 두 컴포넌트를 구분합니다.
 
+- question: SecurityFilterChain을 하나만 구성하고 `securityMatcher("/api/**")`를 설정했을 때, `/admin/users`로 요청이 들어오면 인증과 인가는 어떻게 처리되나요?
+  answer: |
+    securityMatcher("/api/**")를 설정하면 해당 SecurityFilterChain은 /api/**에 해당하는 요청에만 적용됩니다.
+    따라서 /admin/users 요청은 일치하는 SecurityFilterChain이 없으므로 Security Filter를 통한 인증과 인가를 수행하지 않고 기존 Servlet Filter Chain을 이어서 실행합니다.
+
+- question: FilterChainProxy가 SecurityFilterChain을 하나 선택하여 실행하는 구조로 설계된 이유는 무엇인가요? 여러 SecurityFilterChain을 동시에 적용하면 어떤 문제가 발생할 수 있나요?
+  answer: |
+    각 SecurityFilterChain은 독립적인 보안 정책과 Security Filter 목록을 가지고 있습니다.
+    여러 SecurityFilterChain을 동시에 적용하면 인증이나 인가가 중복으로 수행되거나 서로 다른 보안 정책이 충돌할 수 있습니다.
+    따라서 FilterChainProxy는 현재 요청에 일치하는 첫 번째 SecurityFilterChain만 선택하여 일관된 보안 정책을 적용합니다.
+
+- question: DelegatingFilterProxy가 Spring Container에서 관리하는 Filter에 요청을 위임할 수 있는데, Spring Security는 왜 각각의 Security Filter가 아닌 FilterChainProxy에 요청을 위임하도록 구성했나요?
+  answer: |
+    각 Security Filter를 Servlet Container에 직접 등록하면 공통된 요청 조건과 Filter의 실행 순서를 개별적으로 관리해야 합니다.
+    Spring Security는 FilterChainProxy를 통해 여러 Security Filter를 하나의 SecurityFilterChain으로 묶어 관리합니다.
+    이를 통해 요청별로 적용할 Filter 목록과 실행 순서를 Spring Security 내부에서 관리할 수 있습니다.
+
+- question: VirtualFilterChain은 요청마다 새롭게 생성되는데, 내부에 포함된 Security Filter 객체들도 요청마다 새롭게 생성되나요? 그 이유는 무엇인가요?
+  answer: |
+    SecurityFilterChain은 미리 구성된 Security Filter 목록을 관리합니다.
+    VirtualFilterChain은 요청마다 해당 Filter 목록을 전달받아 생성되지만, Security Filter 객체 자체는 재사용합니다.
+    따라서 Filter 객체는 공유하면서 실행 위치는 요청마다 독립적으로 관리할 수 있습니다.

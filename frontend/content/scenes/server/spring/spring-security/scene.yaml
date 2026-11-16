@@ -3,39 +3,34 @@ summary: FilterChainProxy가 요청에 맞는 SecurityFilterChain을 선택하�
 nodes:
   filter-chain:
     label: FilterChain
-    row: 2
+    row: 3
     col: 1
     contentRef: servletfilterchain.ko.md
   delegating-filter-proxy:
     label: DelegatingFilterProxy
     row: 3
-    col: 1
+    col: 2
     contentRef: delegatingfilterproxy.ko.md
   filter-chain-proxy:
     label: FilterChainProxy
     row: 3
-    col: 2
+    col: 3
     contentRef: filterchainproxy.ko.md
   security-filter-chain:
     label: Security\nFilterChain(s)
     row: 3
-    col: 3
+    col: 4
     contentRef: securityfilterchain.ko.md
   security-filter:
     label: SecurityFilter(s)
     row: 3
-    col: 4
-    childSceneId: server-spring-spring-security-security-filter
-  security-context-holder:
-    label: SecurityContextHolder
-    row: 3
     col: 5
-    contentRef: securitycontextholder.ko.md
-  security-context-repository:
-    label: SecurityContext\nRepository
+    childSceneId: server-spring-spring-security-security-filter
+  request-matcher:
+    label: Request Matcher
     row: 4
     col: 5
-    contentRef: securitycontextrepository.ko.md
+    contentRef: request-matcher.ko.md
 edges:
   - from: filter-chain
     to: delegating-filter-proxy
@@ -46,19 +41,19 @@ edges:
   - from: filter-chain-proxy
     to: security-filter-chain
     label: Chain 선택
+  - from: request-matcher
+    to: security-filter-chain
+    label: Matcher 등록
+    labelSide: bottom
+    variant: supporting
   - from: security-filter
     to: security-filter-chain
     label: Filter 등록
-  - from: security-filter
-    to: security-context-holder
-    label: Context 등록
-  - from: security-filter
-    to: security-context-repository
-    label: Context 유지
+    variant: supporting
 areas:
   tomcat:
     label: Tomcat
-    row: 2
+    row: 3
     col: 1
     rowSpan: 1
     colSpan: 1

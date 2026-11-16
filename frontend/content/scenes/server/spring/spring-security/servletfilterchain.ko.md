@@ -1,39 +1,75 @@
 # 한눈에 보기
 
-Servlet FilterChain은 요청이 최종 목적지인 Servlet에 도착하기 전에 거칠 Filter들을 순서대로 연결한 실행 체인입니다.  
-각 Filter가 다음 단계를 호출해야 요청이 계속 진행되며, 마지막 Filter까지 통과하면 Spring MVC의 `DispatcherServlet` 같은 대상 Servlet이 호출됩니다.
+FilterChain은 `Servlet`에서 제공하는 Filter 실행 인터페이스입니다. Tomcat에서는 ApplicationFilterChain을 통해 Filter들을 순차적으로 실행합니다.
+모든 Filter를 통과하면 Servlet의 service()를 호출합니다.
 
 ---
 
-# 동작 방식
+# FilterChain
 
-1. Tomcat 같은 Servlet Container는 요청 경로와 Filter mapping을 확인해 현재 요청에 적용할 FilterChain을 구성합니다.
-2. 각 Filter는 `doFilter()` 호출을 받습니다.
-3. Filter가 `chain.doFilter(request, response)`를 호출하면 남아 있는 다음 Filter로 요청이 넘어갑니다.
-4. 현재 Filter가 마지막이라면 대상 Servlet이 실행됩니다.
+FilterChain은 `Servlet에서 제공하는 인터페이스`로, HTTP 요청에 적용되는 Filter들을 순차적으로 실행하기 위해 사용됩니다.
+각 Filter는 FilterChain을 전달받으며, `chain.doFilter()`를 호출하여 다음 Filter를 실행할 수 있습니다.
 
----
-
-# 개발자가 개입하는 지점
-
-개발자가 Servlet FilterChain을 직접 생성하거나 실행 순서를 조작하는 지점은 없습니다.
-
-다만 이 구조를 알면 요청이 Controller에 도달하지 않을 때 어떤 Filter가 다음 체인을 호출하지 않았는지 찾거나, Filter가 실행되지 않거나 두 번 실행되는 문제를 추적하는 데 도움이 됩니다.
+```java
+public interface FilterChain {
+    void doFilter(ServletRequest request, ServletResponse response) throws IOException, ServletException;
+}
+```
 
 ---
 
-# 헷갈리기 쉬운 점
+## ApplicationFilterChain
 
-## FilterChain은 Filter가 아닙니다
+Tomcat에서는 FilterChain의 구현체로 ApplicationFilterChain을 사용합니다.
+ApplicationFilterChain은 현재 요청에 적용할 Filter 목록과 실행 위치, 최종적으로 실행할 Servlet을 관리합니다.
 
-Filter는 요청을 처리하는 각각의 단계이고, FilterChain은 이 단계들을 순서대로 실행하도록 연결하는 역할입니다.
+```java
+public final class ApplicationFilterChain implements FilterChain {
 
-## 다음 체인을 호출하지 않을 수도 있습니다
+    private ApplicationFilterConfig[] filters = new ApplicationFilterConfig[0];
+    private int pos = 0;
+    private int n = 0;
+    private Servlet servlet = null;
 
-Filter가 직접 오류 응답이나 리다이렉트 응답을 만들고 `chain.doFilter()`를 호출하지 않으면 요청은 그 자리에서 끝납니다.
+    private void internalDoFilter(ServletRequest request, ServletResponse response) throws IOException, ServletException {
+        if (pos < n) {
+            ApplicationFilterConfig filterConfig = filters[pos++];
+            Filter filter = filterConfig.getFilter();
+            filter.doFilter(request, response, this);
+            return;
+        }
+
+        servlet.service(request, response);
+    }
+}
+```
+
+- `filters`: 실행할 Filter의 설정 정보 목록입니다.
+- `pos`: 다음에 실행할 Filter의 위치입니다.
+- `n`: 실행할 Filter의 개수입니다.
+- `servlet`: 모든 Filter를 통과한 후 실행할 Servlet입니다.
+
+ApplicationFilterChain은 각 Filter를 실행할 때 자기 자신(`this`)을 전달합니다.
+따라서 Filter 내부에서 `chain.doFilter()`를 호출하면 ApplicationFilterChain이 다시 실행되며, 다음 Filter로 요청이 전달됩니다.
+모든 Filter를 통과하면 Servlet의 `service()`를 호출합니다.
 
 ---
 
-# 참고 자료
+# FilterChain 실행 흐름
 
-- [Jakarta Servlet — FilterChain API](https://jakarta.ee/specifications/servlet/6.1/apidocs/jakarta.servlet/jakarta/servlet/filterchain)
+1. Tomcat은 ApplicationFilterFactory를 통해 현재 요청에 적용할 ApplicationFilterChain을 구성합니다.
+2. ApplicationFilterChain은 등록된 Filter들을 순차적으로 실행합니다.
+3. 각 Filter는 `chain.doFilter()`를 호출하여 다음 Filter를 실행합니다.
+4. 모든 Filter를 통과하면 Servlet의 `service()`를 호출합니다.
+
+---
+
+# Spring Security와의 관계
+
+Spring Security의 VirtualFilterChain도 ApplicationFilterChain과 유사한 방식으로 동작합니다.
+다만 모든 Filter를 통과한 이후의 동작에 차이가 있습니다.
+
+- ApplicationFilterChain: Servlet의 `service()`를 호출합니다.
+- VirtualFilterChain: 기존 Servlet Filter Chain의 `doFilter()`를 호출합니다.
+
+즉, VirtualFilterChain은 기존 Servlet Filter Chain의 실행 과정에 Security Filter들을 추가로 실행하기 위한 구조입니다.
