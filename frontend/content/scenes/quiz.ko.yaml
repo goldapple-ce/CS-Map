@@ -1,17 +1,28 @@
-- question: Browser에 google.com을 입력하면 곧바로 Google Server에 요청하나요?
-  answer: 아니요. Cache된 IP 주소를 확인하고, 없으면 DNS에서 IP 주소를 얻은 뒤 Server 통신을 시작합니다.
+- question: 브라우저에서 www.google.com을 입력하면 어떤 과정을 거쳐 화면이 나타나나요?
+  answer: |
+    DNS를 통해 서버의 IP 주소를 알아내고, 서버와 연결을 수립합니다.
+    이후 HTTP 요청을 전송하고 서버로부터 받은 응답을 기반으로 화면을 렌더링합니다.
 
-- question: IP 주소가 Cache되어 있으면 무엇을 생략할 수 있나요?
-  answer: 외부 DNS 조회를 생략할 수 있습니다. IP 주소를 이용한 Server 통신은 별도로 필요합니다.
+- question: 컴퓨터 간 통신에서 프로토콜이 필요한 이유는 무엇인가요?
+  answer: |
+    서로 다른 컴퓨터가 데이터를 주고받으려면 데이터의 형식, 전송 방식, 처리 방법 등에 대한 공통된 규칙이 필요하기 때문입니다.
 
-- question: IP 주소에 대한 Cache는 어디에 있을 수 있나요?
-  answer: Browser, 사용자 기기의 OS와 Recursive Resolver 등에 있을 수 있습니다.
+- question: IP 주소가 존재하는데도 Domain Name을 사용하는 이유는 무엇인가요?
+  answer: |
+    IP 주소는 사람이 기억하고 사용하기 어렵기 때문입니다.
+    Domain Name을 사용하면 사람이 기억하기 쉬운 이름으로 서버에 접근할 수 있습니다.
 
-- question: DNS Query도 HTTPS로 보내나요?
-  answer: 아니요. 일반적으로는 DNS를 위한 별도의 통신 방식(DNS 프로토콜)을 사용합니다.
+- question: 브라우저는 왜 HTTP 요청을 전송하기 전에 DNS를 조회하나요?
+  answer: |
+    Domain Name만으로는 목적지에 Packet을 전달할 수 없기 때문입니다.
+    DNS를 통해 실제 통신에 필요한 목적지 IP 주소를 알아냅니다.
 
-- question: DNS가 목적지 Server에 대신 요청을 보내나요?
-  answer: 아니요. DNS는 IP 주소를 반환하고 Browser가 그 주소로 별도의 통신을 시작합니다.
+- question: 웹 사이트에 접속할 때마다 DNS 질의가 발생하나요?
+  answer: |
+    아닙니다. 유효한 DNS Cache가 존재하면 이전에 조회한 IP 주소를 재사용할 수 있습니다.
+    이를 통해 불필요한 네트워크 통신을 줄일 수 있습니다.
 
-- question: DNS Query와 Server 요청 모두 Router를 거치나요?
-  answer: 네. 사용자 기기 밖으로 나가는 두 통신 모두 Router와 Network를 통해 전달됩니다.
+- question: 목적지 IP 주소를 알고 있는데도 Router가 필요한 이유는 무엇인가요?
+  answer: |
+    출발지와 목적지가 서로 다른 네트워크에 존재할 수 있기 때문입니다.
+    Router는 목적지 IP 주소를 기반으로 Packet을 전달할 다음 경로를 결정합니다.

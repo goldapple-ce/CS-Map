@@ -1,52 +1,37 @@
-# 한눈에 보기
+# 브라우저에서 Google에 접속하면 어떤 일이 발생할까?
 
-사용자가 Browser 주소창에 `google.com`을 입력하면 어떤 일이 발생하는지 보여줍니다.
-
-가운데 줄은 DNS를 조회하는 흐름이고, 위쪽 줄은 TCP/IP를 이용해 Server와 통신하는 흐름을 보여줍니다.
-
-```text
-이름 확인: Browser → 사용자 기기 → Router → DNS
-Server 통신: Browser → TCP/IP → Router → Server
-```
+브라우저에서 `www.google.com`에 접속하면 서버의 IP 주소를 조회하고, 해당 서버에 HTTP 요청을 전송합니다.\
+이 과정에서 여러 네트워크 프로토콜과 컴포넌트가 사용됩니다.
 
 ---
 
-# 기본 개념
+# 사전 개념
 
-- `Protocol`: 서로 통신할 때 지켜야 하는 약속입니다. 어떤 형식으로 Data를 보내고, 받은 쪽이 어떻게 해석할지를 정합니다. HTTP, HTTPS와 DNS가 대표적인 예입니다.
-- `Cache`: 이전에 얻은 결과를 다시 사용하기 위해 저장해 두는 임시공간입니다. 같은 작업을 반복하지 않아도 되므로 응답이 빨라지고 불필요한 요청을 줄일 수 있습니다.
-- `IP 주소`: Network에서 목적지를 찾기 위한 주소입니다. 집 주소처럼 이 주소를 알아야 요청을 Server로 보낼 수 있습니다.
-- `Domain Name`: `google.com`처럼 사람이 읽기 쉬운 이름입니다. 실제 통신에는 IP 주소가 필요하므로 DNS를 통해 IP 주소를 찾습니다.
-
----
-
-# 구성 요소
-
-- `Browser`: URL 입력을 받고 요청을 시작합니다. IP 주소가 Cache되어 있으면 DNS 조회를 생략할 수 있습니다.
-- `사용자 기기`: Browser가 실행되는 Computer나 Smartphone입니다. 운영체제도 DNS 응답을 Cache할 수 있습니다.
-- `Router`: Packet을 다음 Network로 전달합니다. 가정용 공유기도 Router 기능을 포함합니다.
-- `DNS`: `Domain Name System`의 약자로, Domain Name에 대응하는 IP 주소를 찾아 Browser 쪽으로 반환합니다.
-- `Server`: 요청을 받아 처리하고 응답합니다.
-- `TCP/IP`: HTTP와 HTTPS, TCP·UDP, Internet Layer와 Network Access Layer가 함께 데이터를 전달하는 구조입니다.
+- `프로토콜`: 컴퓨터 간에 데이터를 주고받기 위해 정의한 통신 규칙입니다.
+- `IP 주소`: 네트워크에서 통신 대상을 식별하고 데이터를 전달하기 위해 사용하는 주소입니다.
+- `Domain Name`: IP 주소 대신 사람이 기억하고 사용하기 쉽도록 구성한 이름입니다.
+- `Cache`: 이전에 조회하거나 처리한 데이터를 임시로 저장하여 동일한 작업의 반복을 줄이는 기술입니다.
 
 ---
 
-# 동작 과정
+# 주요 구성 요소
 
-1. 사용자가 Browser에 `google.com`을 입력합니다.
-2. Browser와 운영체제가 Cache된 IP 주소를 확인합니다.
-3. 없으면 Router를 통해 DNS에 질의하고 IP 주소를 받습니다.
-4. Browser가 해당 IP 주소로 Server 통신을 시작합니다.
-5. HTTP Data를 HTTPS로 보호하고 TCP/IP Stack을 통해 Router를 거쳐 Server로 보냅니다.
-
-DNS Query와 Server 요청 모두 실제로는 Router를 거칩니다. 그림에서는 이해하기 쉽도록 Internet 안의 여러 Router와 반환 경로를 생략했습니다.
+- `Browser`: 사용자의 요청을 생성합니다.
+- `TCP/IP`: 네트워크에서 데이터를 주고받기 위해 사용하는 프로토콜의 집합입니다.
+- `Router`: 목적지 IP 주소를 기반으로 Packet을 전달할 경로를 결정합니다.
+- `DNS`: Domain Name에 해당하는 IP 주소를 조회할 수 있도록 하는 시스템입니다.
+- `Server`: 클라이언트의 요청을 처리하고 응답을 반환합니다.
 
 ---
 
-# 참고 자료
+# 요청 처리 흐름
 
-- [RFC 1034 — Domain Names, Concepts and Facilities](https://www.rfc-editor.org/rfc/rfc1034.html)
-- [RFC 1035 — Domain Names, Implementation and Specification](https://www.rfc-editor.org/rfc/rfc1035.html)
-- [RFC 8484 — DNS Queries over HTTPS](https://www.rfc-editor.org/rfc/rfc8484.html)
-- [RFC 8446 — TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446.html)
-- [RFC 9110 — HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html)
+1. 사용자가 브라우저에 https://www.google.com 을 입력합니다.
+2. 브라우저는 URL을 분석하여 프로토콜과 Domain Name 등을 확인합니다.
+3. DNS Cache를 확인하고, IP 주소를 알 수 없다면 DNS 질의를 수행합니다.
+4. DNS 응답을 통해 서버의 IP 주소를 획득합니다.
+5. TCP 연결과 TLS Handshake를 통해 서버와 통신할 수 있는 환경을 구성합니다.
+6. 브라우저는 HTTP 요청을 전송하고, Router는 목적지 IP 주소를 기반으로 Packet을 전달합니다.
+7. 서버는 요청을 처리한 후 HTTP 응답을 반환합니다.
+
+위 과정은 기존 연결이 없고 TCP 기반의 HTTPS 통신을 사용하는 상황을 기준으로 설명합니다.
