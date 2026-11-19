@@ -2,6 +2,9 @@
 
 ## 다음 PLAN 후보
 
+- 설명 기반 Quiz Coverage 검사: 현재 Scene과 Topic 설명에서 다루는 개념을 기존 Quiz의 `question`·`answer`와 의미적으로 연결해 Topic별 Coverage, 특정 개념 편중, 의미가 중복되는 Quiz와 Quiz에 반영되지 않은 개념 후보를 보고한다. `learningObjectives`나 `quizTargets` 없이 중요 내용의 누락을 확정하지 않고 참고용 Coverage로 시작하며, 중요 Topic의 판단 기준과 경고 강도는 후속 PLAN에서 결정한다.
+- AI Quiz 근거 검사의 영구 지표·판정 이력 저장 방식과 수동 GitHub Actions 도입을 함께 재검토한다. 현재는 로컬 실행만 유지하고, Repository 영구 기록 범위, Artifact 보존 정책, Secret 관리와 Main 반영 절차를 정한 뒤 자동화 범위를 결정한다.
+
 ## 메모
 
 - 토픽과 화살표 사이가 너무 붙어있어. 좀 떨어뜨려놔.

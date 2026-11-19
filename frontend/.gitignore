@@ -25,3 +25,5 @@ dist-ssr
 
 /src/content/generated
 /public/content/generated
+
+.env.quiz-evidence

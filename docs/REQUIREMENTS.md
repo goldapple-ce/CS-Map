@@ -152,6 +152,20 @@ Root Scene은 브라우저에서 서버까지 이어지는 전체 흐름을 보�
 - Root Scene에서 도달할 수 없는 Scene은 Explorer와 URL에 노출하지 않는다.
 - Markdown의 임의 HTML과 JavaScript를 실행하지 않는다.
 
+### 작성자용 Quiz 근거 검사
+
+- 작성자는 특정 Scene을 기본 단위로 Quiz Answer의 각 주장이 현재 Scene 설명에서 뒷받침되는지 검사할 수 있다.
+- 전체 콘텐츠 검사는 비용을 예측할 수 있도록 명시적인 전체 실행에서만 허용한다.
+- 근거 범위는 같은 Scene의 Scene 설명, Topic·설명 가능한 Area Markdown과 Topic Inline Description으로 제한하며 Child Scene과 다른 Scene은 포함하지 않는다.
+- AI 판정은 `supported`, `partially-supported`, `unsupported`, `contradicted`로 구분하며 콘텐츠 오류를 자동 확정하거나 원본 콘텐츠를 수정하지 않는다.
+- 구조화 출력과 별개로 프로그램이 Answer Source Span, 허용 파일, 인용 원문, 실제 Line과 Heading을 검증하고 입력에 없는 참조를 거부한다.
+- 실행 결과는 Claim 상태와 근거, AI 판정, 작성자의 `실제 문제`·`오탐`·`보류`, 별도의 해결 상태를 구분해 저장한다.
+- 재검사에서 사라진 Finding은 해결 후보로만 표시하며 작성자 확인 없이 자동 해결하지 않는다.
+- Report는 전체 → Scene → Quiz → Claim 순서로 내려가며 Evidence Coverage와 상태별 건수, 작성자 채택·오탐·해결 비율을 정의된 식으로 표시한다.
+- Provider Key와 Model 설정은 로컬 Node.js 작성 도구의 환경 변수에서만 읽으며 Browser Bundle, Log와 Report에 포함하지 않는다.
+- 의미 판정 Finding은 Report-only 결과이고 기존 Content Build와 배포 성공 여부를 바꾸지 않는다. Provider·Schema·Report 실행 실패는 도구 실행 실패로 보고한다.
+- 고정 Fixture 평가는 개발·중간 검증·Holdout을 분리하며, 사용자 확인 전 Ground Truth를 사람이 검증한 결과라고 표시하지 않는다.
+
 ## 품질 요구사항
 
 ### 접근성

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "latestByScene": {
+    "https": "20261119070116-c8ae1c33"
+  },
+  "runs": [
+    {
+      "id": "20261119050457-f23d8fca",
+      "createdAt": "2026-11-19T05:04:57.124Z",
+      "sceneIds": [
+        "https"
+      ],
+      "provider": "exact-match",
+      "model": "deterministic-v1"
+    },
+    {
+      "id": "20261119070116-c8ae1c33",
+      "createdAt": "2026-11-19T07:01:16.006Z",
+      "sceneIds": [
+        "https"
+      ],
+      "provider": "openai",
+      "model": "gpt-5.6-sol"
+    }
+  ],
+  "latestRunId": "20261119070116-c8ae1c33"
+}

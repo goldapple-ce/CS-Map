@@ -48,6 +48,45 @@ src ───────────> generated/content-data.ts ──> shared
 src ───────────> shared
 ```
 
+## Quiz 근거 검사
+
+작성자는 로컬 Node.js 도구로 현재 Scene의 Quiz Answer를 같은 Scene 설명과 대조한다. Browser와 별개로 실행하며, 기본 Provider는 OpenAI이고 Model은 코드에 고정하지 않는다.
+
+```sh
+cp .env.quiz-evidence.example .env.quiz-evidence
+# .env.quiz-evidence에 OPENAI_API_KEY와 QUIZ_EVIDENCE_MODEL 입력
+npm run quiz:inspect -- --scene https
+```
+
+`quiz:inspect`는 `frontend/.env.quiz-evidence`를 자동으로 읽는다. 이 파일만 Git ignore 규칙의 적용을 받으며 `.env.quiz-evidence.example`은 추적한다. 파일이 없어도 기존 `export` 방식은 그대로 사용할 수 있고, 같은 값이 양쪽에 있으면 Process 환경 변수가 로컬 파일보다 우선한다.
+
+전체 Scene은 비용이 발생할 수 있으므로 명시적으로 실행한다.
+
+```sh
+npm run quiz:inspect -- --all
+```
+
+Network와 Key 없이 Source·검증·Report 흐름만 확인할 때는 결정적 기준 Provider를 사용한다.
+
+```sh
+npm run quiz:inspect -- --scene https --provider exact-match
+```
+
+결과는 저장소 루트 `reports/quiz-evidence`에 JSON·Markdown 이력과 `latest.html`로 남는다. Report의 Finding ID를 사용해 작성자 판단과 해결을 따로 기록한다.
+
+```sh
+npm run quiz:review -- --finding <id> --decision accepted --note "설명 보강 필요"
+npm run quiz:review -- --finding <id> --resolution resolved
+```
+
+평가는 저장된 Run과 고정 Ground Truth를 명시한다. `verification`이 `human-verified`가 아닌 Fixture 결과는 사람이 검증한 정답률로 주장하지 않는다.
+
+```sh
+npm run quiz:evaluate -- --run <run-id> --ground-truth tests/fixtures/quiz-evidence/development/https/ground-truth.json
+```
+
+선택적으로 `QUIZ_EVIDENCE_INPUT_USD_PER_MILLION`, `QUIZ_EVIDENCE_OUTPUT_USD_PER_MILLION`을 설정하면 Token Usage에서 추정 비용을 기록한다. 실제 Key 값은 `.env`나 문서, Report에 저장하지 않는다.
+
 `scripts`와 `src`는 서로 가져오지 않는다. Zod Schema, YAML 파싱과 콘텐츠 정규화는 `scripts/content-build`에만 있고, `shared`에는 양쪽에서 사용하는 순수 타입·상수·함수만 둔다.
 
 ## 관련 문서

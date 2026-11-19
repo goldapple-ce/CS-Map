@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "fixtureVersion": "2026-11-18",
+  "role": "holdout",
+  "sceneId": "server-java-java-source-concurrency",
+  "sourceDirectory": "content/scenes/server/java/java-source/concurrency",
+  "snapshotSha256": "2cad2f7bbd328b33aa5b1dddf001f81395ca1f01c6c24612e4ab00638e74d870",
+  "snapshotKind": "checksum-pinned-source-snapshot",
+  "groundTruthVerification": "unverified",
+  "sealedForPromptTuning": true
+}

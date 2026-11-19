@@ -294,6 +294,29 @@ Search는 generated Route와 Scene을 결합한 `SearchEntry`를 검색 결과�
 - Markdown은 React Markdown을 통해 허용된 요소로 렌더링하며 임의 HTML과 JavaScript를 실행하지 않는다.
 - 생성 데이터와 작성 파일의 동기화는 `content:validate`가 확인한다.
 
+## Quiz Evidence Inspector
+
+Quiz Evidence Inspector는 Browser 기능과 분리된 Node.js 작성자 도구다. `scripts/quiz-evidence`가 Source 수집, Provider 호출, 구조·참조 검증, 이력과 Report, 평가를 담당하며 `src`를 import하지 않는다.
+
+```text
+현재 Scene Source
+  → Source Collector
+  → Provider Adapter
+  → Schema + Source-span/quote Validator
+  → immutable Run JSON
+  → Markdown / latest HTML / Review Decision / Evaluation
+```
+
+- Source Collector는 Content Build와 같은 Scene ID 파생 규칙을 사용하고 `quiz.ko.yaml`, 같은 Scene의 설명 Markdown과 Inline Description만 Package에 담는다.
+- Provider 경계는 `AnalysisProvider`로 분리한다. OpenAI Adapter는 Responses API Structured Outputs와 `store: false`를 사용해 작성 콘텐츠가 API 응답 저장 대상으로 남지 않게 하며, 결정적 Exact-match Provider는 Network 없이 계약·Report 흐름을 확인한다.
+- JSON Schema 준수는 Provider 출력 형태만 보장한다. Validator가 Quiz 누락·중복, Answer Claim Source Span, 허용 파일과 Exact Quote를 확인하고 Line·Heading을 원문에서 다시 계산한다.
+- Finding ID는 Scene, Question, Claim 상태와 Answer Span·원문 Fingerprint로 만들며 AI의 Reason 표현에는 의존하지 않는다.
+- `reports/quiz-evidence/runs`의 JSON이 Source of Truth다. 실행별 Markdown은 compact summary이고 `latest.html`은 최신 JSON과 `decisions.json`에서 재생성한다. 전체 Source, Prompt, Secret과 Binary는 저장하지 않는다.
+- `index.json`은 Scene별 최신 Run을 가리키고 `decisions.json`은 AI 판정과 독립된 작성자 판단·Note·해결 상태를 보존한다.
+- 재검사 비교는 현재 Finding을 `new` 또는 `unresolved`로, 사라진 채택 Finding을 `resolutionCandidate`로 표시하며 자동 해결하지 않는다.
+- 평가 Runner는 고정 Ground Truth의 Scene·Quiz·기대 상태와 겹치는 Answer Span을 Matching 기준으로 사용한다. Evidence 위치는 기대 파일의 Top-1·Top-3 포함 여부로 별도 계산한다.
+- `OPENAI_API_KEY`, `QUIZ_EVIDENCE_MODEL`과 선택적 비용 단가는 로컬 Node Process 환경 변수에서만 읽고 생성 Frontend와 Browser Bundle에 전달하지 않는다.
+
 ## 현재 결정과 예외
 
 현재는 구조 단순화를 위해 모든 runtime 콘텐츠를 단일 `content-data.ts`에 생성하고 초기 JavaScript에 포함한다. 이는 [제품 요구사항](./REQUIREMENTS.md)의 “첫 화면에서 모든 Scene과 설명을 한꺼번에 불러오지 않는다”는 성능 목표와 다르며, 측정 결과를 확인한 사용자가 현재 규모에서는 허용한 예외다.

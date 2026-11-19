@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "fixtureVersion": "2026-11-18",
+  "verification": "unverified",
+  "mutations": [
+    {
+      "id": "gc-missing-evidence",
+      "type": "delete-supporting-paragraph",
+      "status": "specified-not-applied"
+    },
+    {
+      "id": "gc-scope-mismatch",
+      "type": "move-quiz-outside-supported-scope",
+      "status": "specified-not-applied"
+    }
+  ]
+}

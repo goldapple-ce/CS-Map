@@ -6,6 +6,9 @@
   "scripts": {
     "content:build": "tsx scripts/build-content-index.ts",
     "content:validate": "tsx scripts/build-content-index.ts --check",
+    "quiz:inspect": "tsx scripts/quiz-evidence/inspect.ts",
+    "quiz:review": "tsx scripts/quiz-evidence/review.ts",
+    "quiz:evaluate": "tsx scripts/quiz-evidence/evaluate.ts",
     "prebuild": "npm run content:build",
     "predev": "npm run content:build",
     "dev": "vite",

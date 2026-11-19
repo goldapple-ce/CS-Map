@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "fixtureVersion": "2026-11-18",
+  "role": "development",
+  "sceneId": "https",
+  "sourceDirectory": "content/scenes/https",
+  "snapshotSha256": "c0a91948060358906740abd88947ea249158c9771a83075c0020957f2cf41e03",
+  "snapshotKind": "checksum-pinned-source-snapshot",
+  "groundTruthVerification": "unverified"
+}

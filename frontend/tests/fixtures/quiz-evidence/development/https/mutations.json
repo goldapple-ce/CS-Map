@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "fixtureVersion": "2026-11-18",
+  "verification": "unverified",
+  "mutations": [
+    {
+      "id": "https-missing-evidence",
+      "type": "delete-supporting-paragraph",
+      "status": "specified-not-applied"
+    },
+    {
+      "id": "https-extra-claim",
+      "type": "append-unsupported-answer-claim",
+      "status": "specified-not-applied"
+    },
+    {
+      "id": "https-contradiction",
+      "type": "invert-answer-claim",
+      "status": "specified-not-applied"
+    }
+  ]
+}

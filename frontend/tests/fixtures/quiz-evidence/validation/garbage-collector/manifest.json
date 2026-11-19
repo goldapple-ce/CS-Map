@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "fixtureVersion": "2026-11-18",
+  "role": "validation",
+  "sceneId": "server-java-jvm-heap-garbage-collector",
+  "sourceDirectory": "content/scenes/server/java/jvm/heap/garbage-collector",
+  "snapshotSha256": "f01d757cbc4286e6bb422dfa1912c8ae9c8d7c6e8006fb383158b1f9959bef0b",
+  "snapshotKind": "checksum-pinned-source-snapshot",
+  "groundTruthVerification": "unverified"
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "fixtureVersion": "2026-11-18",
+  "verification": "unverified",
+  "sealedForPromptTuning": true,
+  "mutations": [
+    {
+      "id": "holdout-mutation-set",
+      "type": "sealed-until-final-evaluation",
+      "status": "pending-author-definition"
+    }
+  ]
+}
