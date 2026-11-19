@@ -12,6 +12,38 @@ function fingerprint(value: string) {
   return createHash("sha256").update(value).digest("hex").slice(0, 20)
 }
 
+function exactOccurrences(content: string, value: string) {
+  const offsets: number[] = []
+  let from = 0
+  while (from <= content.length - value.length) {
+    const offset = content.indexOf(value, from)
+    if (offset < 0) break
+    offsets.push(offset)
+    from = offset + 1
+  }
+  return offsets
+}
+
+function validatedClaimSpan(
+  answer: string,
+  claim: { sourceStart: number; sourceEnd: number; text: string },
+  quizIndex: number
+) {
+  if (answer.slice(claim.sourceStart, claim.sourceEnd) === claim.text) {
+    return { sourceStart: claim.sourceStart, sourceEnd: claim.sourceEnd }
+  }
+  const occurrences = exactOccurrences(answer, claim.text)
+  if (occurrences.length !== 1) {
+    throw new Error(
+      `Claim text does not uniquely match Answer source span for Quiz ${quizIndex + 1}`
+    )
+  }
+  return {
+    sourceStart: occurrences[0],
+    sourceEnd: occurrences[0] + claim.text.length,
+  }
+}
+
 function headingBefore(content: string, offset: number) {
   const before = content.slice(0, offset).split("\n")
   for (let index = before.length - 1; index >= 0; index -= 1) {
@@ -58,28 +90,23 @@ export function validateAnalysis(
   const quizzes = input.quizzes.map((source) => {
     const quiz = byIndex.get(source.index)
     if (!quiz)
-      throw new Error(`AI omitted Quiz ${source.index} in ${input.sceneId}`)
+      throw new Error(`AI omitted Quiz ${source.index + 1} in ${input.sceneId}`)
     const spans = new Set<string>()
     const claims = quiz.claims.map((claim) => {
-      if (claim.sourceEnd > source.answer.length) {
-        throw new Error(`Claim span exceeds Answer for Quiz ${source.index}`)
-      }
-      if (
-        source.answer.slice(claim.sourceStart, claim.sourceEnd) !== claim.text
-      ) {
-        throw new Error(
-          `Claim text does not match Answer source span for Quiz ${source.index}`
-        )
-      }
-      const span = `${claim.sourceStart}:${claim.sourceEnd}`
+      const { sourceStart, sourceEnd } = validatedClaimSpan(
+        source.answer,
+        claim,
+        source.index
+      )
+      const span = `${sourceStart}:${sourceEnd}`
       if (spans.has(span))
         throw new Error(
-          `Duplicate Claim span for Quiz ${source.index}: ${span}`
+          `Duplicate Claim span for Quiz ${source.index + 1}: ${span}`
         )
       spans.add(span)
       if (claim.status !== "unsupported" && claim.evidence.length === 0) {
         throw new Error(
-          `${claim.status} Claim must include current-Scene evidence for Quiz ${source.index}`
+          `${claim.status} Claim must include current-Scene evidence for Quiz ${source.index + 1}`
         )
       }
       const id = fingerprint(
@@ -87,16 +114,16 @@ export function validateAnalysis(
           input.sceneId,
           source.question.trim(),
           claim.status,
-          claim.sourceStart,
-          claim.sourceEnd,
+          sourceStart,
+          sourceEnd,
           claim.text.trim(),
         ].join("\u0000")
       )
       return {
         id,
         quizIndex: source.index,
-        sourceStart: claim.sourceStart,
-        sourceEnd: claim.sourceEnd,
+        sourceStart,
+        sourceEnd,
         text: claim.text,
         status: claim.status,
         reason: claim.reason,
@@ -113,21 +140,23 @@ export function validateAnalysis(
       if (
         orderedClaims[index].sourceStart < orderedClaims[index - 1].sourceEnd
       ) {
-        throw new Error(`Claim source spans overlap for Quiz ${source.index}`)
+        throw new Error(
+          `Claim source spans overlap for Quiz ${source.index + 1}`
+        )
       }
     }
     let cursor = 0
     for (const claim of orderedClaims) {
       if (source.answer.slice(cursor, claim.sourceStart).trim()) {
         throw new Error(
-          `Claim source spans omit Answer text for Quiz ${source.index}`
+          `Claim source spans omit Answer text for Quiz ${source.index + 1}`
         )
       }
       cursor = claim.sourceEnd
     }
     if (source.answer.slice(cursor).trim()) {
       throw new Error(
-        `Claim source spans omit Answer text for Quiz ${source.index}`
+        `Claim source spans omit Answer text for Quiz ${source.index + 1}`
       )
     }
     return {

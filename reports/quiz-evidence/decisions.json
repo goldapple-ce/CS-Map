@@ -1,4 +1,13 @@
 {
   "version": 1,
-  "findings": {}
+  "findings": {
+    "7ec8b3437967565f2f7f": {
+      "decision": "accepted",
+      "resolved": true,
+      "note": "대칭키 성능 설명을 삭제한 실험",
+      "sourceRunId": "20261119075705-2f0be90e",
+      "decidedAt": "2026-11-19T07:50:36.500Z",
+      "resolvedAt": "2026-11-19T08:01:40.850Z"
+    }
+  }
 }

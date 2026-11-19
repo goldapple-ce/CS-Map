@@ -63,10 +63,40 @@ describe("AI output business validation", () => {
     })
   })
 
-  it("Answer와 맞지 않는 Source Span을 거부한다", () => {
+  it("잘못된 Span의 Claim 원문이 Answer에 한 번만 있으면 정확한 위치로 보정한다", () => {
+    const corrected = validateAnalysis(
+      source,
+      analysis({ sourceStart: 50, sourceEnd: 60 }),
+      0,
+      {}
+    ).quizzes[0].claims[0]
+    const exact = validateAnalysis(source, analysis(), 0, {}).quizzes[0]
+      .claims[0]
+
+    expect(corrected).toMatchObject({ sourceStart: 0, sourceEnd: 5 })
+    expect(corrected.id).toBe(exact.id)
+  })
+
+  it("Claim 원문이 Answer에 여러 번 있으면 잘못된 Span을 임의 보정하지 않는다", () => {
+    const duplicateSource: SceneEvidencePackage = {
+      ...source,
+      quizzes: [{ ...source.quizzes[0], answer: "Alpha Alpha" }],
+    }
+
+    expect(() =>
+      validateAnalysis(
+        duplicateSource,
+        analysis({ sourceStart: 1, sourceEnd: 6 }),
+        0,
+        {}
+      )
+    ).toThrow("does not uniquely match")
+  })
+
+  it("Claim 원문이 Answer에 없으면 사용자 기준 Quiz 번호로 거부한다", () => {
     expect(() =>
       validateAnalysis(source, analysis({ text: "Beta" }), 0, {})
-    ).toThrow("source span")
+    ).toThrow("Quiz 1")
   })
 
   it("허용되지 않은 파일과 존재하지 않는 인용을 거부한다", () => {
