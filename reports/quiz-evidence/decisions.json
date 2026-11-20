@@ -8,6 +8,27 @@
       "sourceRunId": "20261119075705-2f0be90e",
       "decidedAt": "2026-11-19T07:50:36.500Z",
       "resolvedAt": "2026-11-19T08:01:40.850Z"
+    },
+    "b86a6a3f996095f3520a": {
+      "decision": "accepted",
+      "resolved": false,
+      "note": "Wait-free의 유한 단계 완료 보장이 현재 Scene에 설명되지 않음",
+      "sourceRunId": "20261120075316-fc8a6ded",
+      "decidedAt": "2026-11-20T08:08:37.846Z"
+    },
+    "8be438fa52c12da4b7d0": {
+      "decision": "accepted",
+      "resolved": false,
+      "note": "Wait-free 설명 없이 Lock-free와의 차이를 묻고 있음",
+      "sourceRunId": "20261120075316-fc8a6ded",
+      "decidedAt": "2026-11-20T08:08:49.136Z"
+    },
+    "b2ef1b62e555578de250": {
+      "decision": "rejected",
+      "resolved": false,
+      "note": "CAS 재시도와 Lock 대기 설명을 조합해 자연스럽게 추론 가능",
+      "sourceRunId": "20261120075316-fc8a6ded",
+      "decidedAt": "2026-11-20T08:08:54.669Z"
     }
   }
 }

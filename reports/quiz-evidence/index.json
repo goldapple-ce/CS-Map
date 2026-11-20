@@ -2,7 +2,8 @@
   "version": 1,
   "latestByScene": {
     "https": "20261119101116-8b2c1774",
-    "server-java-jvm-heap-garbage-collector": "20261120073251-4dedd9d5"
+    "server-java-jvm-heap-garbage-collector": "20261120073251-4dedd9d5",
+    "server-java-java-source-concurrency": "20261120081742-5a1cce96"
   },
   "runs": [
     {
@@ -103,7 +104,25 @@
       ],
       "provider": "openai",
       "model": "gpt-5.6-sol"
+    },
+    {
+      "id": "20261120075316-fc8a6ded",
+      "createdAt": "2026-11-20T07:53:16.391Z",
+      "sceneIds": [
+        "server-java-java-source-concurrency"
+      ],
+      "provider": "openai",
+      "model": "gpt-5.6-sol"
+    },
+    {
+      "id": "20261120081742-5a1cce96",
+      "createdAt": "2026-11-20T08:17:42.293Z",
+      "sceneIds": [
+        "server-java-java-source-concurrency"
+      ],
+      "provider": "openai",
+      "model": "gpt-5.6-sol"
     }
   ],
-  "latestRunId": "20261120073251-4dedd9d5"
+  "latestRunId": "20261120081742-5a1cce96"
 }
