@@ -5,8 +5,13 @@ import type {
   SceneEvidencePackage,
 } from "./contracts.ts"
 
+// 분석 프롬프트의 변경 이력을 관리하기 위한 버전
 export const PROMPT_VERSION = "quiz-evidence-v1"
 
+/**
+ * OpenAI 분석 결과의 응답 구조를 정의하는 JSON Schema.
+ * 퀴즈별 범위 적합성, 개별 주장, 근거 및 판정 결과의 형식을 제한한다.
+ */
 const analysisJsonSchema = {
   type: "object",
   additionalProperties: false,
@@ -72,6 +77,10 @@ const analysisJsonSchema = {
   },
 } as const
 
+/**
+ * Scene의 퀴즈와 근거 문서를 기반으로 분석 프롬프트를 생성한다.
+ * 주장 분리 기준, 근거 인용 규칙, 판정 기준 및 응답 형식을 명시한다.
+ */
 function prompt(input: SceneEvidencePackage) {
   return [
     "You audit whether Korean quiz answers are supported by the supplied current-Scene evidence.",
@@ -85,6 +94,10 @@ function prompt(input: SceneEvidencePackage) {
   ].join("\n\n")
 }
 
+/**
+ * OpenAI API 응답에서 첫 번째 output_text의 텍스트를 추출한다.
+ * 해당 응답이 존재하지 않으면 예외를 발생시킨다.
+ */
 function outputText(response: Record<string, unknown>) {
   const output = Array.isArray(response.output) ? response.output : []
   for (const item of output) {
@@ -106,6 +119,10 @@ function outputText(response: Record<string, unknown>) {
   throw new Error("OpenAI response did not contain output_text")
 }
 
+/**
+ * OpenAI API를 사용하여 퀴즈 답변과 근거 문서 사이의
+ * 의미적 연관성 및 근거 충족 여부를 분석하는 Provider.
+ */
 export class OpenAiAnalysisProvider implements AnalysisProvider {
   private readonly apiKey: string
   private readonly model: string
@@ -115,6 +132,10 @@ export class OpenAiAnalysisProvider implements AnalysisProvider {
     this.model = model
   }
 
+  /**
+   * Scene의 퀴즈와 근거 문서를 OpenAI API에 전달하여 분석한다.
+   * 분석 결과와 함께 사용 모델, 응답 시간, 토큰 사용량을 반환한다.
+   */
   async analyze(input: SceneEvidencePackage): Promise<ProviderResult> {
     const started = performance.now()
     const response = await fetch("https://api.openai.com/v1/responses", {
@@ -137,16 +158,21 @@ export class OpenAiAnalysisProvider implements AnalysisProvider {
         },
       }),
     })
+
+    // API 요청 실패 시 응답 상태 코드와 오류 메시지를 포함한 예외 발생
     if (!response.ok) {
       throw new Error(
         `OpenAI request failed (${response.status}): ${await response.text()}`
       )
     }
+
+    // API 응답 본문 및 토큰 사용량 추출
     const body = (await response.json()) as Record<string, unknown>
     const usage =
       body.usage && typeof body.usage === "object"
         ? (body.usage as Record<string, unknown>)
         : {}
+    // 분석 결과, 응답 시간 및 토큰 사용량을 공통 응답 형식으로 변환
     return {
       analysis: JSON.parse(outputText(body)),
       provider: "openai",
