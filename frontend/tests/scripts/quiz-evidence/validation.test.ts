@@ -61,17 +61,27 @@ describe("AI output business validation", () => {
   })
 
   it("잘못된 Span의 Claim 원문이 Answer에 한 번만 있으면 정확한 위치로 보정한다", () => {
-    const corrected = validateAnalysis(
-      source,
-      analysis({ sourceStart: 50, sourceEnd: 60 }),
-      0,
-      {}
-    ).quizzes[0].claims[0]
     const exact = validateAnalysis(source, analysis(), 0, {}).quizzes[0]
       .claims[0]
 
-    expect(corrected).toMatchObject({ sourceStart: 0, sourceEnd: 5 })
-    expect(corrected.id).toBe(exact.id)
+    for (const [sourceStart, sourceEnd] of [
+      [50, 60],
+      [0, 9_999],
+      [-1, 5],
+      [5, 0],
+      [0, 0],
+      [1, 5],
+    ]) {
+      const corrected = validateAnalysis(
+        source,
+        analysis({ sourceStart, sourceEnd }),
+        0,
+        {}
+      ).quizzes[0].claims[0]
+
+      expect(corrected).toMatchObject({ sourceStart: 0, sourceEnd: 5 })
+      expect(corrected.id).toBe(exact.id)
+    }
   })
 
   it("Claim 원문이 Answer에 여러 번 있으면 잘못된 Span을 임의 보정하지 않는다", () => {

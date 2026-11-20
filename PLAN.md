@@ -2,7 +2,7 @@
 
 ## 현재 상태
 
-- **GC 최종 사용자 검증 및 실험 기록 완료 — Prompt·Model 고정, Concurrency 검사 대기**
+- **Claim Span 정규화 완료 — Concurrency 운영 검증 계속**
 - Source 수집, OpenAI·결정적 기준 Provider, 구조화 출력 검증, CLI, JSON·Markdown·HTML Report, 이력·Review와 Evaluation Runner를 로컬 도구로 구현했다.
 - HTTPS 개발 실험과 Garbage Collector 최종 보정 실험에서 실제 AI 호출, 실행 시간과 Token, 사용자 판정 결과를 기록했다. 다만 고정 Ground Truth와 Concurrency Holdout이 없으므로 최종 정확도 평가는 완료되지 않았다.
 - Garbage Collector 결과를 통해 Claim 분리와 `partially-supported` 판정 기준을 보정했으며, 검증되지 않은 `confidence`와 별도 활용 가치가 없는 Scope 판정을 출력 계약에서 제거했다. 같은 Prompt에서도 Claim 수가 달라질 수 있음을 확인해 Claim 수 기반 Evidence Coverage를 제거하고 Quiz 단위 검토 지표로 바꿨다.
@@ -151,7 +151,8 @@ AI는 JSON Schema에 맞춰 다음을 반환한다.
 프로그램은 AI의 의미 판단과 별개로 다음을 검증한다.
 
 - Scene·Quiz·Claim과 근거 파일이 실제 입력에 존재하는가
-- Source Span, 근거 위치와 인용이 원문과 일치하는가
+- AI가 반환한 Source Span의 형식 Schema가 통과한 뒤 의미 검증에서 잘못된 범위는 Claim 원문의 유일한 정확 일치로만 복구하고, 복구할 수 없거나 모호한 음수·역전·Answer 경계 밖 범위를 JavaScript `slice` 보정으로 잘못 수용하지 않는가
+- 정규화한 Source Span, 근거 위치와 인용이 원문과 일치하는가
 - 상태와 전체 JSON이 허용된 Schema를 준수하는가
 - 입력에 없던 파일·Claim·근거를 만들지 않았는가
 
@@ -319,7 +320,7 @@ Schema 검증, 결정적 기준 Provider와 Fixture 평가 Harness는 외부 설
 - [x] 기존 Content Build의 탐색 규칙을 재사용해 Scene별 Quiz와 허용된 설명을 수집한다.
 - [x] 현재 Scene 밖 문서가 포함되지 않는 입력 Package를 구성한다.
 - [x] Provider Adapter를 통해 Claim, 상태와 근거를 구조화해 반환한다.
-- [x] Schema·Claim Source Span·파일·위치·인용을 코드로 검증한다.
+- [x] AI Claim Source Span의 형식 Schema 통과 후 의미 검증에서 원문의 유일한 정확 일치로 정규화하고, 복구 불가능한 Answer 경계·방향 오류와 파일·위치·인용을 코드로 검증한다.
 - [x] 결정적 Provider와 Validator로 Schema 위반과 가짜 근거 차단을 검증한다.
 
 ### 4단계 — 실행, Report와 이력

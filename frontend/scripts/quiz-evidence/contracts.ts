@@ -23,8 +23,8 @@ const evidenceReferenceSchema = z
 
 const providerClaimSchema = z
   .object({
-    sourceStart: z.number().int().min(0),
-    sourceEnd: z.number().int().min(1),
+    sourceStart: z.number().int(),
+    sourceEnd: z.number().int(),
     text: z.string().min(1),
     status: claimStatusSchema,
     reason: z.string().min(1),

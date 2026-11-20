@@ -39,7 +39,15 @@ function validatedClaimSpan(
   claim: { sourceStart: number; sourceEnd: number; text: string },
   quizIndex: number
 ) {
-  if (answer.slice(claim.sourceStart, claim.sourceEnd) === claim.text) {
+  const isInBounds =
+    claim.sourceStart >= 0 &&
+    claim.sourceStart < claim.sourceEnd &&
+    claim.sourceEnd <= answer.length
+
+  if (
+    isInBounds &&
+    answer.slice(claim.sourceStart, claim.sourceEnd) === claim.text
+  ) {
     return { sourceStart: claim.sourceStart, sourceEnd: claim.sourceEnd }
   }
   const occurrences = exactOccurrences(answer, claim.text)
