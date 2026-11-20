@@ -81,12 +81,13 @@ function run(
     ],
     findingStates: status === "unsupported" ? { "finding-1": "new" } : {},
     metrics: {
+      totalQuizzes: 1,
+      quizzesWithFindings: status === "unsupported" ? 1 : 0,
       totalClaims: 1,
       supported: status === "supported" ? 1 : 0,
       partiallySupported: 0,
       unsupported: status === "unsupported" ? 1 : 0,
       contradicted: 0,
-      evidenceCoverage: status === "supported" ? 1 : 0,
       latencyMs: 12,
       usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
     },
@@ -95,11 +96,12 @@ function run(
 }
 
 describe("Quiz evidence operations", () => {
-  it("Coverage와 작성자 비율을 정의대로 계산한다", () => {
+  it("검토할 Quiz 수와 작성자 비율을 정의대로 계산한다", () => {
     expect(calculateRunMetrics(run().analyses)).toMatchObject({
+      totalQuizzes: 1,
+      quizzesWithFindings: 1,
       totalClaims: 1,
       supported: 0,
-      evidenceCoverage: 0,
     })
     const decisions: DecisionsFile = {
       version: 1,

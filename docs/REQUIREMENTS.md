@@ -161,7 +161,7 @@ Root Scene은 브라우저에서 서버까지 이어지는 전체 흐름을 보�
 - 구조화 출력과 별개로 프로그램이 Answer Source Span, 허용 파일, 인용 원문, 실제 Line과 Heading을 검증하고 입력에 없는 참조를 거부한다.
 - 실행 결과는 Claim 상태와 근거, AI 판정, 작성자의 `실제 문제`·`오탐`·`보류`, 별도의 해결 상태를 구분해 저장한다.
 - 재검사에서 사라진 Finding은 해결 후보로만 표시하며 작성자 확인 없이 자동 해결하지 않는다.
-- Report는 전체 → Scene → Quiz → Claim 순서로 내려가며 Evidence Coverage와 상태별 건수, 작성자 채택·오탐·해결 비율을 정의된 식으로 표시한다.
+- Report는 전체 → Scene → Quiz → Claim 순서로 내려가며 전체 Quiz 중 검토가 필요한 Quiz 수, Claim 상태별 건수와 작성자 채택·오탐·해결 비율을 표시한다. AI가 나누는 Claim 수에 따라 분모가 달라지는 Claim 기반 Evidence Coverage는 성능 지표로 사용하지 않는다.
 - Provider Key와 Model 설정은 로컬 Node.js 작성 도구의 환경 변수에서만 읽으며 Browser Bundle, Log와 Report에 포함하지 않는다.
 - 의미 판정 Finding은 Report-only 결과이고 기존 Content Build와 배포 성공 여부를 바꾸지 않는다. Provider·Schema·Report 실행 실패는 도구 실행 실패로 보고한다.
 - 고정 Fixture 평가는 개발·중간 검증·Holdout을 분리하며, 사용자 확인 전 Ground Truth를 사람이 검증한 결과라고 표시하지 않는다.

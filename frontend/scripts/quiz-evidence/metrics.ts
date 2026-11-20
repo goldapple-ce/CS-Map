@@ -23,28 +23,32 @@ function addUsage(left: ProviderUsage, right: ProviderUsage): ProviderUsage {
 
 /**
  * 전체 Scene의 분석 결과를 기반으로 실행 지표를 계산한다.
- * 주장별 판정 수, 근거 충족률, 누적 분석 시간 및 토큰 사용량을 반환한다.
+ * 검토가 필요한 Quiz 수, 주장별 판정 수, 누적 분석 시간 및 토큰 사용량을 반환한다.
  */
 export function calculateRunMetrics(
   analyses: readonly SceneAnalysis[]
 ): RunMetrics {
+  const quizzes = analyses.flatMap((scene) => scene.quizzes)
+
   // 전체 Scene에 포함된 퀴즈의 주장 목록을 하나의 배열로 구성
-  const claims = analyses.flatMap((scene) =>
-    scene.quizzes.flatMap((quiz) => quiz.claims)
-  )
+  const claims = quizzes.flatMap((quiz) => quiz.claims)
 
   // 지정된 판정 상태에 해당하는 주장 수 계산
   const count = (status: string) =>
     claims.filter((claim) => claim.status === status).length
 
-  const supported = count("supported")
-
   return {
+    // 전체 퀴즈와 하나 이상의 Finding이 있어 검토가 필요한 퀴즈 수
+    totalQuizzes: quizzes.length,
+    quizzesWithFindings: quizzes.filter((quiz) =>
+      quiz.claims.some((claim) => claim.status !== "supported")
+    ).length,
+
     // 전체 주장 수
     totalClaims: claims.length,
 
     // 근거가 충분한 주장 수
-    supported,
+    supported: count("supported"),
 
     // 근거가 부분적으로 충족된 주장 수
     partiallySupported: count("partially-supported"),
@@ -54,9 +58,6 @@ export function calculateRunMetrics(
 
     // 근거 문서와 상충하는 주장 수
     contradicted: count("contradicted"),
-
-    // 전체 주장 중 근거가 충분한 주장의 비율
-    evidenceCoverage: claims.length === 0 ? 0 : supported / claims.length,
 
     // 각 Scene의 분석 소요 시간 합계
     latencyMs: analyses.reduce((sum, analysis) => sum + analysis.latencyMs, 0),

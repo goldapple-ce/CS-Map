@@ -6,7 +6,7 @@ import type {
 } from "./contracts.ts"
 
 // 분석 프롬프트의 변경 이력을 관리하기 위한 버전
-export const PROMPT_VERSION = "quiz-evidence-v3"
+export const PROMPT_VERSION = "quiz-evidence-v5"
 
 /**
  * OpenAI 분석 결과의 응답 구조를 정의하는 JSON Schema.
@@ -87,8 +87,13 @@ function prompt(input: SceneEvidencePackage) {
     "Use only supplied evidence files. Evidence quote must be an exact substring of that file.",
     "supported means the core educational conclusion is directly stated or is a conclusion, including a comparison or causal result, that the target beginner audience can naturally derive by combining the relationships and context in the supplied current-Scene evidence, even when the conclusion is not explicitly worded.",
     "Do not create a finding only because an incidental modifier, example, or wording difference is not explicitly stated when its absence does not change the core educational conclusion.",
+    "Before assigning a status, check every material qualifier inside the claim separately: causes, conditions, scope, exceptions, comparisons, degrees such as size, speed, frequency, or cost, and guarantees or absolutes.",
+    "If the core conclusion is supported but any material qualifier lacks support, do not mark the claim supported; mark it partially-supported. Core support must not hide an unsupported material qualifier.",
+    "For example, if a claim says that X is large and contains many live objects, evidence for the live objects alone makes the claim partially-supported. If a claim says request delay or timeout, a natural inference for delay alone still makes the claim partially-supported when timeout lacks support.",
     "partially-supported means the core conclusion has support but one material cause, condition, scope, exception, comparison, or degree needed to answer the Question accurately is missing.",
     "A performance-cost magnitude or another qualifier that changes the Answer's taught tradeoff is material, not incidental, even when the Question does not explicitly ask for that qualifier.",
+    "Claims about guarantees, bounds, numeric or performance magnitudes, and absolutes such as always or never require evidence or a concrete example that establishes that qualifier itself.",
+    "Do not infer that a value is not guaranteed merely because the evidence calls it a target or goal.",
     "unsupported means the claim depends on a separate technical fact that the current-Scene evidence neither establishes nor naturally implies, or otherwise lacks current-Scene support; contradicted means incompatible evidence.",
     "Do not judge whether the claim is globally true. Judge support inside this Scene only.",
     "Analyze every quiz exactly once and return JSON matching the schema.",

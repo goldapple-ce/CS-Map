@@ -2,10 +2,10 @@
 
 ## 현재 상태
 
-- **MVP 구현 및 HTTPS·Garbage Collector 보정 실험 완료 — 출력 계약 정리와 Concurrency Holdout 대기**
+- **GC 최종 사용자 검증 및 실험 기록 완료 — Prompt·Model 고정, Concurrency 검사 대기**
 - Source 수집, OpenAI·결정적 기준 Provider, 구조화 출력 검증, CLI, JSON·Markdown·HTML Report, 이력·Review와 Evaluation Runner를 로컬 도구로 구현했다.
-- HTTPS 개발 실험과 Garbage Collector 중간 보정 실험에서 실제 AI 호출, 실행 시간과 Token을 기록했다. 다만 고정 Ground Truth와 Concurrency Holdout이 없으므로 최종 정확도 평가는 완료되지 않았다.
-- Garbage Collector 결과를 통해 Claim 분리와 `partially-supported` 판정 기준을 보정했으며, 검증되지 않은 `confidence`와 별도 활용 가치가 없는 Scope 판정을 출력 계약에서 제거했다.
+- HTTPS 개발 실험과 Garbage Collector 최종 보정 실험에서 실제 AI 호출, 실행 시간과 Token, 사용자 판정 결과를 기록했다. 다만 고정 Ground Truth와 Concurrency Holdout이 없으므로 최종 정확도 평가는 완료되지 않았다.
+- Garbage Collector 결과를 통해 Claim 분리와 `partially-supported` 판정 기준을 보정했으며, 검증되지 않은 `confidence`와 별도 활용 가치가 없는 Scope 판정을 출력 계약에서 제거했다. 같은 Prompt에서도 Claim 수가 달라질 수 있음을 확인해 Claim 수 기반 Evidence Coverage를 제거하고 Quiz 단위 검토 지표로 바꿨다.
 
 ## 배경 및 문제 정의
 
@@ -37,7 +37,7 @@ CS Map은 Scene 설명과 Quiz를 별도 파일로 관리한다. 콘텐츠가 �
 - AI가 발견한 실제 문제를 작성자가 수정하면 확인된 콘텐츠 불일치 건수를 줄일 수 있다.
 - 선택적으로 수동 검토와 AI Report 보조 검토를 비교하면 원인·근거 식별 시간의 변화를 확인할 수 있다.
 
-이 가설들은 아직 검증되지 않았다. Evidence Coverage나 Finding 수가 증가했다는 사실만으로 콘텐츠 품질이 좋아졌다고 판단하지 않는다.
+이 가설들은 아직 검증되지 않았다. AI가 나눈 Claim 수나 Finding 수가 증가했다는 사실만으로 콘텐츠 품질이 좋아졌다고 판단하지 않는다.
 
 ### 기대 효과
 
@@ -91,7 +91,7 @@ CS Map은 Scene 설명과 Quiz를 별도 파일로 관리한다. 콘텐츠가 �
    ```
 
 3. 비용이 드는 전체 검사는 명시적인 `--all`에서만 실행한다.
-4. Terminal Summary에서 Quiz·Claim 수, 상태별 건수, 실행 시간·Usage·비용과 Report 경로를 확인한다.
+4. Terminal Summary에서 전체 Quiz 수, 검토가 필요한 Quiz 수, 진단용 Claim 상태별 건수, 실행 시간·Usage·비용과 Report 경로를 확인한다.
 5. HTML Report에서 전체 → Scene → Quiz → Claim 순서로 내려가 판정 이유와 근거 위치를 확인한다.
 6. Review 명령으로 Finding을 `실제 문제`, `오탐` 또는 `보류`로 판정하고 필요하면 Note를 남긴다.
 
@@ -124,6 +124,8 @@ Child Scene 내부 문서와 다른 Scene 문서는 기본 근거에서 제외�
 
 하나의 Claim은 하나의 교육적 결론을 나타내는 연속된 Answer Source Span이다. 서로 다른 근거로 독립적으로 지지되거나 반박될 수 있는 별개의 핵심 결론만 분리한다. 원인과 결과의 관계 자체가 학습 결론이면 하나의 Claim으로 유지하며, 핵심 결론을 바꾸지 않는 수식어와 예시는 별도 Claim으로 분리하지 않는다.
 
+AI는 Claim 전체의 상태를 정하기 전에 원인·조건·범위·예외·비교·정도·보장 여부와 절대성처럼 결론을 제한하는 중요한 한정을 각각 확인한다. 핵심 결론에 근거가 있더라도 중요한 한정 하나가 현재 Scene에서 뒷받침되지 않으면 `supported`가 아니라 `partially-supported`로 판단하며, 핵심 결론의 근거가 한정 누락을 덮지 않는다.
+
 | 상태 | 판정 기준 |
 | --- | --- |
 | `supported` | 현재 Scene 근거가 Claim을 직접 뒷받침하거나, 여러 근거의 관계와 맥락에서 대상 독자가 자연스럽게 결론을 도출할 수 있다. |
@@ -131,7 +133,9 @@ Child Scene 내부 문서와 다른 Scene 문서는 기본 근거에서 제외�
 | `unsupported` | 현재 Scene에서 근거를 찾지 못했다. |
 | `contradicted` | 현재 Scene 설명이 Claim과 반대되거나 양립할 수 없다. |
 
-중요한 정도 표현은 질문의 학습 결론을 구성하면 생략할 수 없다. Garbage Collector Q5의 `작은 Runtime 비용`과 Q6의 `Old Generation은 크기가 크다`는 현재 설명에서 확립되지 않은 중요한 내용이므로 `partially-supported`로 판단한다.
+중요한 정도 표현은 질문의 학습 결론을 구성하면 생략할 수 없다. Garbage Collector Q5의 `작은 Runtime 비용`, Q6의 `Old Generation은 크기가 크다`와 `요청 지연은 추론할 수 있지만 Timeout까지는 확립되지 않는다`는 각각 중요한 한정 일부가 누락된 `partially-supported` 사례다.
+
+보장 여부, `항상`·`절대` 같은 절대성, 수치와 성능 비용의 크기·상한은 중요한 한정이다. 이러한 한정은 그 자체를 확립하는 현재 Scene의 근거나 구체적 사례가 있어야 하며, `목표` 같은 주변 표현만으로 `보장되지 않는다`는 결론을 추론하지 않는다.
 
 이 상태는 콘텐츠 오류의 확정이 아니라 작성자가 검토할 AI 판정이다.
 
@@ -154,6 +158,8 @@ AI는 JSON Schema에 맞춰 다음을 반환한다.
 ### Report와 영구 기록
 
 검증된 Run JSON을 Source of Truth로 삼아 Terminal·Markdown 요약과 JaCoCo 형태의 HTML Coverage Report를 생성한다. HTML은 색상과 텍스트를 함께 사용해 Claim 상태를 구분하고, 전체 → Scene → Quiz → Claim Drill-down에서 근거 위치, 작성자 판단과 해결 상태를 보여준다.
+
+요약에는 전체 Quiz 수와 `supported`가 아닌 Claim이 하나 이상 있어 검토가 필요한 Quiz 수를 표시한다. Claim 수와 상태별 원시 건수는 문제 위치와 판정 결과를 확인하는 진단값으로만 제공하며, Claim 수를 분모로 한 품질 비율은 계산하지 않는다.
 
 ```text
 reports/quiz-evidence/
@@ -185,13 +191,13 @@ AI Claim 상태와 작성자 판단, 해결 상태를 분리한다.
 | `deferred` | 보류 | 판단이나 수정을 미룸 |
 | `resolved` | 해결 완료 | 실제 문제를 수정하고 해결을 직접 확인 |
 
-`실제 문제` 판정은 Finding의 유효성만 확인하며 과거 Run의 Evidence Coverage를 바꾸지 않는다. 안정된 Finding ID로 재검사 결과를 `new`, `unresolved`, `resolutionCandidate`로 비교하되 AI 비결정성 때문에 자동으로 `resolved` 처리하지 않는다.
+`실제 문제` 판정은 Finding의 유효성만 확인한다. Finding ID로 재검사 결과를 `new`, `unresolved`, `resolutionCandidate`로 비교하되 Claim 분리와 판정의 비결정성 때문에 ID가 달라질 수 있으며 자동으로 `resolved` 처리하지 않는다.
 
 ```text
 unsupported Finding
 → 실제 문제 판정: Finding 채택률만 변화
 → 설명 또는 Quiz 수정
-→ 재검사에서 supported·해결 후보: 새 Run의 Evidence Coverage 변화
+→ 재검사에서 supported·해결 후보: 검토 필요 Quiz와 Finding 상태 변화
 → 작성자 해결 확인: 해결률 변화
 ```
 
@@ -223,7 +229,6 @@ Mutation은 다음 오류를 포함한다.
 - Answer에 현재 Scene에서 설명하지 않은 주장 추가
 - Answer를 설명과 반대되는 내용으로 변경
 - Quiz를 근거가 없는 Scene 범위에 배치
-- Question과 Answer의 범위를 서로 다르게 변경
 
 Ground Truth에는 오류 유형, 대상 Quiz·Claim, 기대 상태와 근거 파일·위치를 기록한다. Finding과 Ground Truth를 같은 오류로 판단하는 Matching 규칙도 평가 전에 고정한다.
 
@@ -236,16 +241,18 @@ Concurrency Fixture의 Mutation 상세와 Ground Truth는 최종 Holdout 평가 
 | 구분 | 지표 |
 | --- | --- |
 | 고정 Fixture | Precision, Recall, F1, 정상 Fixture False Positive Rate, 모순 탐지율, 근거 위치 Top-1·Top-3 정확도, 가짜 참조 차단률 |
-| 실제 콘텐츠 | Evidence Coverage, Finding 채택률, Finding 오탐 비율, 해결률, 확인된 문제·해결 건수 |
+| 실제 콘텐츠 | 전체 Quiz 수, 검토 필요 Quiz 수, Finding 채택률, Finding 오탐 비율, 해결률, 확인된 문제·해결 건수 |
 | 운영 성능 | Scene당 실행 시간, Token·비용, Provider 실패율 |
 | 선택적 효율 실험 | 수동 검토와 AI Report 보조 검토의 원인·근거 식별 시간 |
 
 각 실제 콘텐츠 지표는 다음처럼 계산한다.
 
-- `Evidence Coverage = supported Claim / 전체 분석 Claim`. `partially-supported`는 별도 건수로 표시하며 가중치를 주지 않는다. 작성자 판단으로 과거 Run의 Coverage를 소급 변경하지 않는다. Claim 분리 방식이 분모를 바꾸므로 같은 Prompt Version과 Claim 계약을 사용한 Run 사이에서만 비교하는 참고 지표로 사용한다.
+- `검토 필요 Quiz 수 = supported가 아닌 Claim이 하나 이상 존재하는 Quiz 수`. 전체 Quiz 수와 함께 표시하고, Claim 상태별 원시 건수는 진단값으로만 제공한다.
 - `Finding 채택률 = 실제 문제 / (실제 문제 + 오탐)`. `검토 전`과 `보류`는 제외한다.
 - `Finding 오탐 비율 = 오탐 / (실제 문제 + 오탐)`. 고정 Fixture의 통계적 False Positive Rate와 구분한다.
 - `해결률 = 해결 완료 / 실제 문제`.
+
+Finding 채택률과 오탐 비율도 AI의 Claim 분리에 따라 Finding 수와 ID가 달라질 수 있으므로 실제 콘텐츠 운영에서 작성자 검토 경향을 확인하는 보조 지표로만 사용한다. 모델 성능은 독립적으로 고정한 Ground Truth의 Seeded Error 탐지와 Precision·Recall로 평가한다.
 
 ### 실험 절차
 
@@ -278,7 +285,7 @@ Concurrency Fixture의 Mutation 상세와 Ground Truth는 최종 Holdout 평가 
 
 - Ground Truth도 작성자가 만들기 때문에 사람의 오류를 완전히 제거할 수 없다.
 - Mutation 성능이 실제 콘텐츠의 모든 오류 탐지 성능을 대변하지 않는다.
-- 동일 입력에서도 Claim 분해와 판정이 달라질 수 있어 Finding ID와 Coverage 비교가 흔들릴 수 있다. Claim 수 기반 Coverage는 Prompt Version이나 Claim 계약이 다르면 직접 비교하지 않는다.
+- 동일 입력과 같은 Prompt에서도 Claim 분해와 판정이 달라질 수 있어 Finding ID, 채택·오탐 비율과 해결 후보 비교가 흔들릴 수 있다. Claim 수 기반 비율은 품질·성능 지표로 사용하지 않는다.
 - 파일·인용이 실제 존재해도 해당 Claim을 의미적으로 충분히 뒷받침한다는 보장은 없다.
 - Main Repository의 영구 Report 기록은 Git History를 계속 증가시킨다.
 - 이 기능은 콘텐츠 검토 효율과 정합성을 평가하며 사용자 학습 효과를 측정하지 않는다.
@@ -303,7 +310,7 @@ Schema 검증, 결정적 기준 Provider와 Fixture 평가 Harness는 외부 설
 
 - [x] `REQUIREMENTS.md`에 작성자용 Quiz Semantic QA와 Report-only 경계를 반영한다.
 - [x] `ARCHITECTURE.md`에 Source 수집, Provider Adapter, 검증·Report·평가 Pipeline, Secret과 영구 기록 경계를 반영한다.
-- [x] Claim 분리·`partially-supported` 기준과 Scope·`confidence`를 제거한 구조화 출력 Schema를 확정한다.
+- [x] 중요한 한정을 Claim status 전에 각각 확인하고 핵심 결론이 누락을 덮지 않도록 하는 Prompt v5를 확정한다.
 - [x] Provider·Model·Prompt Version과 비용 단가를 설정으로 분리한다.
 - [x] 사용자 화면 용어가 추가되지 않으므로 `WORDS.md`는 변경하지 않는다.
 
@@ -318,18 +325,19 @@ Schema 검증, 결정적 기준 Provider와 Fixture 평가 Harness는 외부 설
 ### 4단계 — 실행, Report와 이력
 
 - [x] 특정 Scene 검사와 명시적인 `--all` 전체 검사를 구현한다.
-- [x] JSON에서 Terminal·Markdown 요약과 전체 → Scene → Quiz → Claim HTML Report를 생성한다.
+- [x] JSON에서 전체 Quiz·검토 필요 Quiz와 진단용 Claim 상태 건수를 포함한 Terminal·Markdown 요약 및 전체 → Scene → Quiz → Claim HTML Report를 생성한다.
 - [x] Claim 상태, Evidence, 작성자 판단과 해결 상태를 색상과 텍스트로 표시한다.
 - [x] Main Repository에 불변 Run·Index·Decision을 Text-only로 영구 기록한다.
-- [x] Review 명령과 안정된 Finding ID로 `new`, `unresolved`, `resolutionCandidate`를 비교한다.
+- [x] Review 명령과 Finding ID로 `new`, `unresolved`, `resolutionCandidate`를 비교하되 Claim 분리 변동으로 ID가 달라질 수 있음을 Report 해석에 반영한다.
 - [x] 콘텐츠 Finding과 실행 실패를 구분하고 기존 Build를 차단하지 않는다.
 - [x] Local 환경 변수에서만 Secret을 읽고 Browser Bundle·Log·Report에 남기지 않는 실행 경계를 구성한다.
 - [x] 고정 Fixture의 Ground Truth와 Finding을 비교해 규칙 기반 검사와 AI 검사의 지표를 계산하는 Evaluation Runner를 구현한다.
 
 ### 5단계 — 평가와 효과 검증
 
-- [ ] HTTPS에서 Prompt·Schema·Report를 조정하고 Garbage Collector에서 중간 검증한다.
-- [ ] HTTPS·Garbage Collector 결과를 바탕으로 정량적 성공 임계값, Prompt와 Model을 확정한 뒤 Concurrency Holdout을 한 번 평가한다.
+- [x] HTTPS에서 Prompt·Schema·Report를 조정하고 Garbage Collector에서 중간 검증과 최종 사용자 판정을 기록한다.
+- [x] HTTPS·Garbage Collector 결과를 바탕으로 Concurrency 검사에 사용할 Prompt와 Model을 확정한다.
+- [ ] 확정한 Prompt와 Model로 Concurrency Holdout을 한 번 평가한다.
 - [ ] Concurrency 결과를 본 뒤 재조정한 실행은 최종 성능에서 제외하고 새 Holdout 없이는 새로운 최종 성능을 주장하지 않는다.
 - [ ] Precision·Recall·F1·False Positive Rate·모순 탐지율·근거 위치 정확도를 계산한다.
 - [ ] Model·Prompt Version별 정확도·시간·Token·비용을 같은 Fixture에서 비교한다.

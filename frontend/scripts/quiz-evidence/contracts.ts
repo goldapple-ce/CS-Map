@@ -134,12 +134,13 @@ export type QuizEvidenceRun = {
 }
 
 export type RunMetrics = {
+  totalQuizzes: number
+  quizzesWithFindings: number
   totalClaims: number
   supported: number
   partiallySupported: number
   unsupported: number
   contradicted: number
-  evidenceCoverage: number
   latencyMs: number
   usage: ProviderUsage
 }
