@@ -61,8 +61,6 @@ function run(
             file: "content/scenes/sample/quiz.ko.yaml",
             questionLine: 1,
             answerLine: 2,
-            scopeAligned: true,
-            scopeReason: "aligned",
             claims: [
               {
                 id: "finding-1",
@@ -72,7 +70,6 @@ function run(
                 text: "Answer",
                 status,
                 reason: "reason",
-                confidence: 0.7,
                 evidence: [
                   { file: "content/topic.md", quote: "Evidence", line: 2 },
                 ],

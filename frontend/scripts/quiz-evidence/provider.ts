@@ -6,11 +6,11 @@ import type {
 } from "./contracts.ts"
 
 // 분석 프롬프트의 변경 이력을 관리하기 위한 버전
-export const PROMPT_VERSION = "quiz-evidence-v1"
+export const PROMPT_VERSION = "quiz-evidence-v3"
 
 /**
  * OpenAI 분석 결과의 응답 구조를 정의하는 JSON Schema.
- * 퀴즈별 범위 적합성, 개별 주장, 근거 및 판정 결과의 형식을 제한한다.
+ * 퀴즈별 주장, 근거 및 판정 결과의 형식을 제한한다.
  */
 const analysisJsonSchema = {
   type: "object",
@@ -22,11 +22,9 @@ const analysisJsonSchema = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["quizIndex", "scopeAligned", "scopeReason", "claims"],
+        required: ["quizIndex", "claims"],
         properties: {
           quizIndex: { type: "integer" },
-          scopeAligned: { type: "boolean" },
-          scopeReason: { type: "string" },
           claims: {
             type: "array",
             items: {
@@ -38,7 +36,6 @@ const analysisJsonSchema = {
                 "text",
                 "status",
                 "reason",
-                "confidence",
                 "evidence",
               ],
               properties: {
@@ -55,7 +52,6 @@ const analysisJsonSchema = {
                   ],
                 },
                 reason: { type: "string" },
-                confidence: { type: "number", minimum: 0, maximum: 1 },
                 evidence: {
                   type: "array",
                   items: {
@@ -84,10 +80,16 @@ const analysisJsonSchema = {
 function prompt(input: SceneEvidencePackage) {
   return [
     "You audit whether Korean quiz answers are supported by the supplied current-Scene evidence.",
-    "Split each answer into the smallest meaningful claims using exact sourceStart/sourceEnd offsets.",
+    "A claim is one contiguous Answer span that expresses one coherent educational conclusion.",
+    "Split claims only when separate core conclusions can be independently supported or contradicted by different evidence. Do not split merely at every grammatical clause.",
+    "Keep a cause and its result together when their relationship is the educational conclusion. Do not create a separate claim for a non-core modifier or example.",
     "The text field must equal answer.slice(sourceStart, sourceEnd) exactly.",
     "Use only supplied evidence files. Evidence quote must be an exact substring of that file.",
-    "supported means direct support; partially-supported means a material condition is missing; unsupported means no support; contradicted means incompatible evidence.",
+    "supported means the core educational conclusion is directly stated or is a conclusion, including a comparison or causal result, that the target beginner audience can naturally derive by combining the relationships and context in the supplied current-Scene evidence, even when the conclusion is not explicitly worded.",
+    "Do not create a finding only because an incidental modifier, example, or wording difference is not explicitly stated when its absence does not change the core educational conclusion.",
+    "partially-supported means the core conclusion has support but one material cause, condition, scope, exception, comparison, or degree needed to answer the Question accurately is missing.",
+    "A performance-cost magnitude or another qualifier that changes the Answer's taught tradeoff is material, not incidental, even when the Question does not explicitly ask for that qualifier.",
+    "unsupported means the claim depends on a separate technical fact that the current-Scene evidence neither establishes nor naturally implies, or otherwise lacks current-Scene support; contradicted means incompatible evidence.",
     "Do not judge whether the claim is globally true. Judge support inside this Scene only.",
     "Analyze every quiz exactly once and return JSON matching the schema.",
     JSON.stringify(input),
@@ -208,8 +210,6 @@ export class ExactMatchProvider implements AnalysisProvider {
       )
       return {
         quizIndex: quiz.index,
-        scopeAligned: true,
-        scopeReason: "Exact-match baseline does not infer semantic scope.",
         claims: [
           {
             sourceStart: 0,
@@ -220,7 +220,6 @@ export class ExactMatchProvider implements AnalysisProvider {
               evidence.length > 0
                 ? "The complete answer appears verbatim in current Scene evidence."
                 : "The complete answer does not appear verbatim in current Scene evidence.",
-            confidence: 1,
             evidence,
           },
         ],

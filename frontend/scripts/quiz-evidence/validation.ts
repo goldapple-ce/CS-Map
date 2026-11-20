@@ -172,7 +172,6 @@ export function validateAnalysis(
         text: claim.text,
         status: claim.status,
         reason: claim.reason,
-        confidence: claim.confidence,
         evidence: claim.evidence.map((item) =>
           validateEvidence(input, item.file, item.quote)
         ),
@@ -222,8 +221,6 @@ export function validateAnalysis(
       file: source.file,
       questionLine: source.questionLine,
       answerLine: source.answerLine,
-      scopeAligned: quiz.scopeAligned,
-      scopeReason: quiz.scopeReason,
       claims,
     }
   })

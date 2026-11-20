@@ -30,8 +30,6 @@ function analysis(overrides: Record<string, unknown> = {}) {
     quizzes: [
       {
         quizIndex: 0,
-        scopeAligned: true,
-        scopeReason: "same scope",
         claims: [
           {
             sourceStart: 0,
@@ -39,7 +37,6 @@ function analysis(overrides: Record<string, unknown> = {}) {
             text: "Alpha",
             status: "supported",
             reason: "present",
-            confidence: 0.8,
             evidence: [
               {
                 file: "content/scenes/sample/topic.ko.md",

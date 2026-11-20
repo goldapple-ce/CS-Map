@@ -1,0 +1,1545 @@
+{
+  "version": 1,
+  "id": "20261120041425-2be687e7",
+  "createdAt": "2026-11-20T04:14:25.471Z",
+  "commitSha": "b81c0e4fe1e34cc008f4825b61fd3da9af8665f2",
+  "scope": {
+    "type": "scene",
+    "sceneIds": [
+      "server-java-jvm-heap-garbage-collector"
+    ]
+  },
+  "provider": "openai",
+  "model": "gpt-5.6-sol",
+  "promptVersion": "quiz-evidence-v1",
+  "analyses": [
+    {
+      "sceneId": "server-java-jvm-heap-garbage-collector",
+      "quizzes": [
+        {
+          "index": 0,
+          "question": "GC(Garbage Collection)란 무엇인가요?",
+          "answer": "GC는 Heap 영역에서 더 이상 사용하지 않는 객체를 찾아 메모리를 자동으로 회수하는 JVM의 기능입니다.\nGC Roots에서 Reference를 따라가며 도달 가능한 객체를 살아 있는 객체로 판단하는 Reachability를 기반으로 동작합니다.\n이를 통해 개발자가 직접 메모리를 해제해야 하는 부담을 줄여줍니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 1,
+          "answerLine": 2,
+          "scopeAligned": true,
+          "scopeReason": "현재 Scene은 GC의 정의, Reachability와 자동 메모리 회수를 설명합니다.",
+          "claims": [
+            {
+              "id": "d53c6c991c1fe56f6d1f",
+              "quizIndex": 0,
+              "sourceStart": 0,
+              "sourceEnd": 60,
+              "text": "GC는 Heap 영역에서 더 이상 사용하지 않는 객체를 찾아 메모리를 자동으로 회수하는 JVM의 기능입니다.",
+              "status": "supported",
+              "reason": "Heap에서 사용하지 않는 객체의 메모리를 자동 회수하는 기능이라고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "GC(Garbage Collection)는 Heap에서 더 이상 사용하지 않는 객체의 메모리를 자동으로 회수하는 기능입니다.",
+                  "line": 3,
+                  "heading": "한눈에 보기"
+                }
+              ]
+            },
+            {
+              "id": "4add1c80856721813dee",
+              "quizIndex": 0,
+              "sourceStart": 61,
+              "sourceEnd": 139,
+              "text": "GC Roots에서 Reference를 따라가며 도달 가능한 객체를 살아 있는 객체로 판단하는 Reachability를 기반으로 동작합니다.",
+              "status": "supported",
+              "reason": "GC Roots에서 Reference를 따라 도달 가능한 객체를 살아 있는 객체로 판단한다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/gc-roots.ko.md",
+                  "quote": "Garbage Collector는 GC Roots에서 시작해 객체가 가진 Reference를 계속 따라가며 연결된 객체를 탐색합니다.  \nGC Roots에서 도달할 수 있는 객체는 `Reachable`한 객체로 판단하고 살아 있는 객체로 취급합니다.",
+                  "line": 23,
+                  "heading": "Reachability"
+                }
+              ]
+            },
+            {
+              "id": "12096b9b66c0474df1a8",
+              "quizIndex": 0,
+              "sourceStart": 140,
+              "sourceEnd": 177,
+              "text": "이를 통해 개발자가 직접 메모리를 해제해야 하는 부담을 줄여줍니다.",
+              "status": "partially-supported",
+              "reason": "Application이 객체 수거 시점을 직접 결정하지 않는다는 설명은 있지만, 개발자의 메모리 해제 부담 감소를 직접 서술하지는 않습니다.",
+              "confidence": 0.78,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/gc.ko.md",
+                  "quote": "Application은 객체를 언제 수거할지 직접 결정하지 않습니다.",
+                  "line": 40,
+                  "heading": "개발자가 결정하는 것"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "question": "GC Roots란 무엇이며, 어떤 것들이 포함되나요?",
+          "answer": "GC Roots는 객체의 Reachability를 판단하기 위한 탐색 시작점입니다.\n대표적으로 Stack Frame의 객체 참조, Static 참조 필드, JNI Reference 등이 있습니다.\nJVM은 GC Roots에서 Reference를 따라가며 도달 가능한 객체를 살아 있는 객체로 판단합니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 7,
+          "answerLine": 8,
+          "scopeAligned": true,
+          "scopeReason": "현재 Scene은 GC Roots의 정의와 대표적인 구성 요소를 다룹니다.",
+          "claims": [
+            {
+              "id": "a446bbdd3b71ef9a5860",
+              "quizIndex": 1,
+              "sourceStart": 0,
+              "sourceEnd": 46,
+              "text": "GC Roots는 객체의 Reachability를 판단하기 위한 탐색 시작점입니다.",
+              "status": "supported",
+              "reason": "객체 생존 여부를 판단하기 위한 Reference 탐색 시작점이라고 직접 정의합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/gc-roots.ko.md",
+                  "quote": "GC Roots는 객체의 생존 여부를 판단하기 위해 Reference 탐색을 시작하는 지점입니다.",
+                  "line": 3,
+                  "heading": "한눈에 보기"
+                }
+              ]
+            },
+            {
+              "id": "aa85ea061623d446375a",
+              "quizIndex": 1,
+              "sourceStart": 47,
+              "sourceEnd": 109,
+              "text": "대표적으로 Stack Frame의 객체 참조, Static 참조 필드, JNI Reference 등이 있습니다.",
+              "status": "supported",
+              "reason": "Stack Frame, static Field, JNI Reference가 대표적인 GC Roots로 열거됩니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/gc-roots.ko.md",
+                  "quote": "- 실행 중인 Thread의 JVM Stack Frame에서 참조하는 객체\n- Class의 `static` Field 등을 통해 참조되는 객체\n- JVM 내부에서 유지하는 Reference\n- JNI 같은 Native Code에서 유지하는 Reference",
+                  "line": 13,
+                  "heading": "GC Roots"
+                }
+              ]
+            },
+            {
+              "id": "7f94db85b73df10fc2f1",
+              "quizIndex": 1,
+              "sourceStart": 110,
+              "sourceEnd": 169,
+              "text": "JVM은 GC Roots에서 Reference를 따라가며 도달 가능한 객체를 살아 있는 객체로 판단합니다.",
+              "status": "supported",
+              "reason": "GC Roots에서 도달 가능한 객체를 살아 있는 객체로 취급한다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/gc-roots.ko.md",
+                  "quote": "GC Roots에서 도달할 수 있는 객체는 `Reachable`한 객체로 판단하고 살아 있는 객체로 취급합니다.",
+                  "line": 24,
+                  "heading": "Reachability"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "question": "Reference Counting 방식은 무엇이며, 순환 참조가 발생하면 왜 객체를 회수하지 못하나요?",
+          "answer": "Reference Counting은 객체를 참조하는 개수를 관리하고, 참조 개수가 0이 되면 메모리를 회수하는 방식입니다.\n하지만 객체들이 서로 순환 참조하면 외부에서 접근할 수 없더라도 참조 개수가 0이 되지 않는 문제가 있습니다.\nJVM의 GC는 GC Roots에서 도달 가능한지를 기준으로 판단하므로, 순환 참조가 존재하더라도 회수할 수 있습니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 13,
+          "answerLine": 14,
+          "scopeAligned": true,
+          "scopeReason": "현재 Scene은 Reference Counting의 순환 참조 문제와 Java GC의 Reachability 방식을 설명합니다.",
+          "claims": [
+            {
+              "id": "28ca545bbb3912139fc0",
+              "quizIndex": 2,
+              "sourceStart": 0,
+              "sourceEnd": 68,
+              "text": "Reference Counting은 객체를 참조하는 개수를 관리하고, 참조 개수가 0이 되면 메모리를 회수하는 방식입니다.",
+              "status": "partially-supported",
+              "reason": "Reference 개수를 세어 생존 여부를 판단하고 Count가 0인지 확인한다는 내용은 있지만, 0이 되면 메모리를 회수한다는 동작은 명시적으로 서술되지 않습니다.",
+              "confidence": 0.84,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/gc-roots.ko.md",
+                  "quote": "만약 객체를 가리키는 Reference 개수만 세는 `Reference Counting` 방식으로 생존 여부를 판단한다면, 두 객체는 서로를 참조하고 있기 때문에 Count가 0이 되지 않습니다.",
+                  "line": 57,
+                  "heading": "순환 참조와 Reference Counting"
+                }
+              ]
+            },
+            {
+              "id": "ef72b65821edc9a6b499",
+              "quizIndex": 2,
+              "sourceStart": 69,
+              "sourceEnd": 130,
+              "text": "하지만 객체들이 서로 순환 참조하면 외부에서 접근할 수 없더라도 참조 개수가 0이 되지 않는 문제가 있습니다.",
+              "status": "supported",
+              "reason": "외부 접근 경로가 사라져도 상호 참조 때문에 Count가 0이 되지 않는 문제를 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/gc-roots.ko.md",
+                  "quote": "`a`와 `b`를 통해 두 객체에 접근할 수 없게 되었지만, 두 객체는 여전히 서로를 참조하고 있습니다.  \n만약 객체를 가리키는 Reference 개수만 세는 `Reference Counting` 방식으로 생존 여부를 판단한다면, 두 객체는 서로를 참조하고 있기 때문에 Count가 0이 되지 않습니다.",
+                  "line": 56,
+                  "heading": "순환 참조와 Reference Counting"
+                }
+              ]
+            },
+            {
+              "id": "9edaf28a6d9c6f041302",
+              "quizIndex": 2,
+              "sourceStart": 131,
+              "sourceEnd": 197,
+              "text": "JVM의 GC는 GC Roots에서 도달 가능한지를 기준으로 판단하므로, 순환 참조가 존재하더라도 회수할 수 있습니다.",
+              "status": "supported",
+              "reason": "상호 참조가 있어도 GC Roots에서 도달할 수 없으면 GC 대상이 될 수 있다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/gc-roots.ko.md",
+                  "quote": "두 객체가 서로를 참조하고 있더라도 GC Roots에서 두 객체까지 도달할 수 없다면 둘 다 `Unreachable`한 객체이므로 GC 대상이 될 수 있습니다.",
+                  "line": 60,
+                  "heading": "순환 참조와 Reference Counting"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "question": "GC는 어떤 방식으로 객체를 탐색하고 메모리를 회수하나요?",
+          "answer": "GC는 GC Roots에서 Reference를 따라 살아 있는 객체를 식별하고, GC 알고리즘에 따라 메모리를 회수합니다.\n대표적인 방식에는 Mark-Sweep, Mark-Compact, Copying이 있습니다.\nMark-Sweep은 살아 있는 객체를 표시하고 나머지 객체의 메모리를 회수하지만, 메모리 단편화가 발생할 수 있습니다.\nMark-Compact는 살아 있는 객체들을 한쪽으로 이동시켜 연속된 빈 공간을 확보합니다.\nCopying은 살아 있는 객체만 다른 메모리 영역으로 복사하고 기존 영역을 재사용합니다.\nMark-Compact는 별도의 복사 공간을 크게 확보할 필요가 없는 반면, Copying은 복사 대상 공간이 필요합니다.\nCopying은 살아 있는 객체의 비율이 낮을수록 복사해야 할 객체가 적어 유리합니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 19,
+          "answerLine": 20,
+          "scopeAligned": true,
+          "scopeReason": "현재 Scene은 Mark와 Sweep, Compact, Copy 방식의 동작과 장단점을 다룹니다.",
+          "claims": [
+            {
+              "id": "c2caa0873a4142796de5",
+              "quizIndex": 3,
+              "sourceStart": 0,
+              "sourceEnd": 68,
+              "text": "GC는 GC Roots에서 Reference를 따라 살아 있는 객체를 식별하고, GC 알고리즘에 따라 메모리를 회수합니다.",
+              "status": "supported",
+              "reason": "Mark로 살아 있는 객체를 식별한 뒤 여러 회수 작업을 조합한다고 설명합니다.",
+              "confidence": 0.98,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/gc.ko.md",
+                  "quote": "GC Roots에서 Reference를 따라가며 도달 가능한 객체를 찾습니다.  \n도달 가능한 객체는 살아 있는 객체로 판단하고, 도달할 수 없는 객체를 Memory 회수 대상으로 볼 수 있습니다.",
+                  "line": 18,
+                  "heading": "Mark"
+                }
+              ]
+            },
+            {
+              "id": "1ac3d400d2803ec6c22c",
+              "quizIndex": 3,
+              "sourceStart": 69,
+              "sourceEnd": 119,
+              "text": "대표적인 방식에는 Mark-Sweep, Mark-Compact, Copying이 있습니다.",
+              "status": "supported",
+              "reason": "Mark와 Sweep, Compact, Copy가 대표 작업으로 열거됩니다.",
+              "confidence": 0.98,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/gc.ko.md",
+                  "quote": "- `Mark`: 살아 있는 객체와 수집 대상 객체를 구분\n- `Sweep`: 사용하지 않는 객체가 차지한 Memory를 다시 사용할 수 있게 만듦\n- `Compact`: 살아 있는 객체를 한쪽으로 모아 Memory Fragmentation을 줄임\n- `Copy`: 살아 있는 객체를 다른 Memory 영역으로 복사하고 기존 영역을 비움",
+                  "line": 11,
+                  "heading": "Memory를 회수하는 방법"
+                }
+              ]
+            },
+            {
+              "id": "8c96ec7c5d523c2e3353",
+              "quizIndex": 3,
+              "sourceStart": 120,
+              "sourceEnd": 187,
+              "text": "Mark-Sweep은 살아 있는 객체를 표시하고 나머지 객체의 메모리를 회수하지만, 메모리 단편화가 발생할 수 있습니다.",
+              "status": "supported",
+              "reason": "Mark로 생존 객체를 표시하고 Sweep으로 나머지 공간을 회수하며 단편화가 생길 수 있다고 설명합니다.",
+              "confidence": 0.98,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "- `Sweep`: Garbage가 차지하던 공간을 회수합니다. 다만 메모리 단편화가 발생할 수 있습니다.",
+                  "line": 34,
+                  "heading": "Sweep / Compact / Copy"
+                }
+              ]
+            },
+            {
+              "id": "35901c195b8e9866708d",
+              "quizIndex": 3,
+              "sourceStart": 188,
+              "sourceEnd": 239,
+              "text": "Mark-Compact는 살아 있는 객체들을 한쪽으로 이동시켜 연속된 빈 공간을 확보합니다.",
+              "status": "supported",
+              "reason": "Compact의 동작을 동일하게 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "- `Compact`: 살아 있는 객체를 한쪽으로 이동시켜 연속된 빈 공간을 확보합니다.",
+                  "line": 35,
+                  "heading": "Sweep / Compact / Copy"
+                }
+              ]
+            },
+            {
+              "id": "d9a4bf3043ffb801d09d",
+              "quizIndex": 3,
+              "sourceStart": 240,
+              "sourceEnd": 290,
+              "text": "Copying은 살아 있는 객체만 다른 메모리 영역으로 복사하고 기존 영역을 재사용합니다.",
+              "status": "supported",
+              "reason": "Copy의 동작을 동일하게 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "- `Copy`: 살아 있는 객체만 다른 영역으로 복사하고 기존 영역을 재사용합니다.",
+                  "line": 36,
+                  "heading": "Sweep / Compact / Copy"
+                }
+              ]
+            },
+            {
+              "id": "542e0afebd38e2756785",
+              "quizIndex": 3,
+              "sourceStart": 291,
+              "sourceEnd": 359,
+              "text": "Mark-Compact는 별도의 복사 공간을 크게 확보할 필요가 없는 반면, Copying은 복사 대상 공간이 필요합니다.",
+              "status": "partially-supported",
+              "reason": "Copy에 별도 공간이 필요하다는 점은 직접 지원되지만, Mark-Compact가 큰 별도 복사 공간을 필요로 하지 않는다는 비교는 명시되지 않습니다.",
+              "confidence": 0.8,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/sweep-compact-copy.ko.md",
+                  "quote": "Copy도 객체가 이동하므로 Reference 갱신이 필요하고, 객체를 옮길 별도 공간도 필요합니다.",
+                  "line": 27,
+                  "heading": "Copy"
+                }
+              ]
+            },
+            {
+              "id": "64f58f304dc17067defa",
+              "quizIndex": 3,
+              "sourceStart": 360,
+              "sourceEnd": 408,
+              "text": "Copying은 살아 있는 객체의 비율이 낮을수록 복사해야 할 객체가 적어 유리합니다.",
+              "status": "supported",
+              "reason": "수집 영역에 살아 있는 객체가 적을 때 Copy가 유리할 수 있다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/sweep-compact-copy.ko.md",
+                  "quote": "죽은 객체를 하나씩 처리할 필요가 없으므로 수집 영역에서 살아 있는 객체가 적을 때 유리할 수 있습니다.",
+                  "line": 25,
+                  "heading": "Copy"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "question": "Young GC는 Old Generation 전체를 탐색하지 않고 어떻게 Old → Young Reference를 찾나요?",
+          "answer": "Young GC에서는 Old Generation에서 Young Generation으로 들어오는 Reference도 확인해야 합니다.\n이를 위해 Remembered Set을 활용합니다.\nCMS 계열에서는 Card Table을 사용합니다.\nCard Table은 Heap을 일반적으로 512Byte 단위의 Card로 나누고, Reference 변경이 발생한 영역을 Dirty로 표시하는 자료구조입니다.\nG1에서는 Region별 RSet을 사용합니다.\nRSet은 특정 Region을 참조할 가능성이 있는 외부 Card의 위치를 관리합니다.\n이러한 정보는 Write Barrier를 통해 추적됩니다.\nReference 변경 시 작은 Runtime 비용이 발생하지만, GC에서 Old Generation 전체를 탐색하는 비용을 줄일 수 있습니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 29,
+          "answerLine": 30,
+          "scopeAligned": true,
+          "scopeReason": "현재 Scene은 Young GC의 Old→Young Reference 탐색, Card Table, RSet과 Write Barrier를 상세히 설명합니다.",
+          "claims": [
+            {
+              "id": "d1c41ef63f04d1a68977",
+              "quizIndex": 4,
+              "sourceStart": 0,
+              "sourceEnd": 73,
+              "text": "Young GC에서는 Old Generation에서 Young Generation으로 들어오는 Reference도 확인해야 합니다.",
+              "status": "supported",
+              "reason": "Young GC가 Old Generation에서 Young 객체로 들어오는 Reference를 확인해야 한다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "예를 들어 Young GC에서는 Old Generation의 객체가 Young 객체를 참조하고 있을 수 있습니다.",
+                  "line": 107,
+                  "heading": "Card Table과 Remembered Set"
+                }
+              ]
+            },
+            {
+              "id": "675b8945983a66dc72f2",
+              "quizIndex": 4,
+              "sourceStart": 74,
+              "sourceEnd": 102,
+              "text": "이를 위해 Remembered Set을 활용합니다.",
+              "status": "supported",
+              "reason": "외부에서 수집 영역으로 들어오는 Reference를 찾기 위해 Remembered Set을 사용한다고 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/reference-records.ko.md",
+                  "quote": "Remembered Set은 GC가 Heap의 일부 영역만 회수할 때, `외부에서 해당 영역으로 들어오는 Reference를 찾기 위해 유지하는 정보 집합`입니다.",
+                  "line": 11,
+                  "heading": "Remembered Set(RSet)이란?"
+                }
+              ]
+            },
+            {
+              "id": "67d34fcad7c40418aca4",
+              "quizIndex": 4,
+              "sourceStart": 103,
+              "sourceEnd": 131,
+              "text": "CMS 계열에서는 Card Table을 사용합니다.",
+              "status": "supported",
+              "reason": "CMS 계열에서 Card Table을 활용한다고 직접 서술합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "대표적으로 CMS 계열에서는 Card Table을 활용하고, G1에서는 Card Table과 Region별 RSet을 함께 활용합니다.",
+                  "line": 116,
+                  "heading": "Card Table과 Remembered Set"
+                }
+              ]
+            },
+            {
+              "id": "114c3ba922abc8fc5c79",
+              "quizIndex": 4,
+              "sourceStart": 132,
+              "sourceEnd": 221,
+              "text": "Card Table은 Heap을 일반적으로 512Byte 단위의 Card로 나누고, Reference 변경이 발생한 영역을 Dirty로 표시하는 자료구조입니다.",
+              "status": "supported",
+              "reason": "512Byte Card 단위와 Dirty 상태 기록이 모두 직접 설명됩니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/reference-records.ko.md",
+                  "quote": "Card Table은 Heap을 일정한 크기(512Byte)의 메모리 영역인 Card로 나누고, 각 Card의 상태를 기록하는 자료구조입니다.",
+                  "line": 43,
+                  "heading": "Card Table 이란?"
+                },
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/reference-records.ko.md",
+                  "quote": "- `Dirty` : 해당 Card에 Reference 변경이 발생해 검사가 필요한 상태",
+                  "line": 51,
+                  "heading": "Card Table은 무엇을 기록할까?"
+                }
+              ]
+            },
+            {
+              "id": "ac66c15885fccabfb8ec",
+              "quizIndex": 4,
+              "sourceStart": 222,
+              "sourceEnd": 248,
+              "text": "G1에서는 Region별 RSet을 사용합니다.",
+              "status": "supported",
+              "reason": "G1이 Region별 RSet을 사용한다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/reference-records.ko.md",
+                  "quote": "이를 해결하기 위해 G1은 `Region별 RSet`을 사용하여 특정 Region으로 들어오는 외부 Reference의 위치를 관리합니다.",
+                  "line": 112,
+                  "heading": "G1의 RSet"
+                }
+              ]
+            },
+            {
+              "id": "17fd91c7d3f79892cb79",
+              "quizIndex": 4,
+              "sourceStart": 249,
+              "sourceEnd": 297,
+              "text": "RSet은 특정 Region을 참조할 가능성이 있는 외부 Card의 위치를 관리합니다.",
+              "status": "supported",
+              "reason": "G1 RSet이 저장하는 정보를 동일하게 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/reference-records.ko.md",
+                  "quote": "G1의 RSet은 `특정 Region을 참조할 가능성이 있는 외부 Card의 위치`를 저장합니다.",
+                  "line": 116,
+                  "heading": "G1 RSet은 무엇을 기록할까?"
+                }
+              ]
+            },
+            {
+              "id": "fe338402b354428a8d62",
+              "quizIndex": 4,
+              "sourceStart": 298,
+              "sourceEnd": 330,
+              "text": "이러한 정보는 Write Barrier를 통해 추적됩니다.",
+              "status": "supported",
+              "reason": "Reference 변경 정보를 Write Barrier로 관리한다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "이러한 정보는 `Write Barrier`를 통해 관리됩니다.",
+                  "line": 114,
+                  "heading": "Card Table과 Remembered Set"
+                }
+              ]
+            },
+            {
+              "id": "91eb7328b484d353336c",
+              "quizIndex": 4,
+              "sourceStart": 331,
+              "sourceEnd": 411,
+              "text": "Reference 변경 시 작은 Runtime 비용이 발생하지만, GC에서 Old Generation 전체를 탐색하는 비용을 줄일 수 있습니다.",
+              "status": "partially-supported",
+              "reason": "Old Generation 전체 탐색 비용을 줄인다는 점은 직접 지원되지만 Runtime 비용이 작다는 정도는 명시되지 않습니다.",
+              "confidence": 0.85,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/reference-records.ko.md",
+                  "quote": "앞선 예시에서 RSet이 a의 Reference 위치를 알려준다면, Young GC는 Old Gen 전체를 탐색하지 않고도 해당 위치를 검사해 b를 발견할 수 있습니다.",
+                  "line": 35,
+                  "heading": "어떻게 해결할까?"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "question": "STW(Stop-The-World)란 무엇이며, 시간이 길어지면 어떤 문제가 발생하나요?",
+          "answer": "STW는 GC 등의 작업을 안전하게 수행하기 위해 Application Thread의 실행을 일시적으로 중지하는 것입니다.\nGC가 객체의 참조 관계를 안정적으로 확인하거나 객체를 이동하는 작업을 안전하게 수행하기 위해 필요합니다.\n\nSTW가 발생하면 요청 처리가 지연되고, 심한 경우 Timeout이 발생할 수 있습니다.\n특히 Old Generation은 크기가 크고 살아 있는 객체가 많아 GC 작업량이 증가할 수 있습니다.\n이러한 문제를 개선하기 위해 JVM에서는 서로 다른 목표를 가진 다양한 GC Collector를 제공합니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 40,
+          "answerLine": 41,
+          "scopeAligned": true,
+          "scopeReason": "현재 Scene은 STW의 목적과 긴 pause의 영향을 일부 설명합니다.",
+          "claims": [
+            {
+              "id": "65a7f25b9e27c6a38b47",
+              "quizIndex": 5,
+              "sourceStart": 0,
+              "sourceEnd": 68,
+              "text": "STW는 GC 등의 작업을 안전하게 수행하기 위해 Application Thread의 실행을 일시적으로 중지하는 것입니다.",
+              "status": "supported",
+              "reason": "GC 작업을 안전하게 수행하기 위해 Application Thread를 중지하는 STW를 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "특히 GC 작업을 안전하게 수행하기 위해 Application Thread를 일시적으로 중지하는 `STW(Stop-The-World)`가 발생할 수 있습니다.",
+                  "line": 15,
+                  "heading": "GC란?"
+                }
+              ]
+            },
+            {
+              "id": "79159606662acae10cf2",
+              "quizIndex": 5,
+              "sourceStart": 69,
+              "sourceEnd": 128,
+              "text": "GC가 객체의 참조 관계를 안정적으로 확인하거나 객체를 이동하는 작업을 안전하게 수행하기 위해 필요합니다.",
+              "status": "partially-supported",
+              "reason": "Reference 변경을 막고 안정적으로 Mark하는 목적은 지원되지만, 객체 이동을 안전하게 수행하기 위해 STW가 필요하다는 설명은 직접 제시되지 않습니다.",
+              "confidence": 0.82,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/mark.ko.md",
+                  "quote": "Stop-The-World(STW)는 Reference 변경을 막아 안전하게 Mark하지만, 긴 Pause가 발생할 수 있습니다.",
+                  "line": 4,
+                  "heading": "한눈에 보기"
+                }
+              ]
+            },
+            {
+              "id": "6781c51a348cb0a29604",
+              "quizIndex": 5,
+              "sourceStart": 130,
+              "sourceEnd": 179,
+              "text": "STW가 발생하면 요청 처리가 지연되고, 심한 경우 Timeout이 발생할 수 있습니다.",
+              "status": "unsupported",
+              "reason": "긴 Pause가 발생할 수 있다는 설명은 있으나 요청 처리 지연이나 Timeout은 supplied evidence에 없습니다.",
+              "confidence": 0.96,
+              "evidence": []
+            },
+            {
+              "id": "b0a4528a73418734b651",
+              "quizIndex": 5,
+              "sourceStart": 180,
+              "sourceEnd": 238,
+              "text": "특히 Old Generation은 크기가 크고 살아 있는 객체가 많아 GC 작업량이 증가할 수 있습니다.",
+              "status": "partially-supported",
+              "reason": "Old Generation에 오래 살아남은 객체가 많아 작업량이 커질 수 있다는 점은 지원되지만, 크기가 크다는 조건은 명시되지 않습니다.",
+              "confidence": 0.9,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "Old Generation은 오래 살아남은 객체가 많아 GC 작업량이 커질 수 있으며, 일부 Collector는 STW를 줄이기 위해 Concurrent 방식을 사용합니다.",
+                  "line": 48,
+                  "heading": "영역에 따른 GC"
+                }
+              ]
+            },
+            {
+              "id": "1f42b47518d9e1b39ba0",
+              "quizIndex": 5,
+              "sourceStart": 239,
+              "sourceEnd": 299,
+              "text": "이러한 문제를 개선하기 위해 JVM에서는 서로 다른 목표를 가진 다양한 GC Collector를 제공합니다.",
+              "status": "supported",
+              "reason": "Collector들이 Throughput과 Latency 개선 방향 및 서로 다른 성능 목표를 가진다고 설명합니다.",
+              "confidence": 0.96,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "GC Collector는 메모리 회수뿐 아니라 `Throughput`과 `Latency`를 개선하는 방향으로 발전해 왔습니다.\n대표적으로 Serial, Parallel, CMS, G1이 있으며, 각각 서로 다른 성능 목표를 가지고 있습니다.",
+                  "line": 55,
+                  "heading": "GC 종류와 발전"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "question": "JVM의 대표적인 GC Collector에는 어떤 것들이 있으며, 각각 어떤 특징이 있나요?",
+          "answer": "대표적으로 Serial, Parallel, CMS, G1이 있습니다.\n\nSerial GC는 단일 GC Thread로 작업을 수행합니다.\nParallel GC는 여러 GC Thread를 활용해 STW 상태에서 병렬로 작업하며 Throughput을 높입니다.\nCMS는 Old Generation의 Mark와 Sweep을 Application Thread와 동시에 수행해 STW를 줄였습니다.\nG1은 Heap을 여러 Region으로 나누고, 수집할 Region을 선택적으로 조절해 STW 시간을 관리합니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 49,
+          "answerLine": 50,
+          "scopeAligned": true,
+          "scopeReason": "현재 Scene은 Serial, Parallel, CMS, G1의 특징을 직접 비교합니다.",
+          "claims": [
+            {
+              "id": "aea635235f7b60ec7de2",
+              "quizIndex": 6,
+              "sourceStart": 0,
+              "sourceEnd": 38,
+              "text": "대표적으로 Serial, Parallel, CMS, G1이 있습니다.",
+              "status": "supported",
+              "reason": "동일한 네 Collector가 대표 사례로 열거됩니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "대표적으로 Serial, Parallel, CMS, G1이 있으며, 각각 서로 다른 성능 목표를 가지고 있습니다.",
+                  "line": 56,
+                  "heading": "GC 종류와 발전"
+                }
+              ]
+            },
+            {
+              "id": "3dc9e54f6c4ae9947550",
+              "quizIndex": 6,
+              "sourceStart": 40,
+              "sourceEnd": 75,
+              "text": "Serial GC는 단일 GC Thread로 작업을 수행합니다.",
+              "status": "supported",
+              "reason": "Serial GC가 하나의 GC Thread로 회수한다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "Serial GC는 하나의 GC Thread로 메모리를 회수하는 방식입니다.",
+                  "line": 60,
+                  "heading": "Serial GC"
+                }
+              ]
+            },
+            {
+              "id": "1ce99e73710b60f0b788",
+              "quizIndex": 6,
+              "sourceStart": 76,
+              "sourceEnd": 142,
+              "text": "Parallel GC는 여러 GC Thread를 활용해 STW 상태에서 병렬로 작업하며 Throughput을 높입니다.",
+              "status": "supported",
+              "reason": "여러 GC Thread, 병렬 수행, STW, Throughput 향상이 모두 직접 설명됩니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "Parallel GC는 여러 GC Thread를 활용해 GC 작업을 병렬로 수행합니다.\nSerial GC보다 여러 CPU 코어를 효과적으로 활용할 수 있으며, 주요 목표는 `Throughput` 향상입니다.\n다만 여전히 STW 상태에서 GC를 수행하기 때문에 긴 중지 시간이 발생할 수 있다는 한계가 있습니다.",
+                  "line": 65,
+                  "heading": "Parallel GC"
+                }
+              ]
+            },
+            {
+              "id": "a6f88954aff436ee8079",
+              "quizIndex": 6,
+              "sourceStart": 143,
+              "sourceEnd": 216,
+              "text": "CMS는 Old Generation의 Mark와 Sweep을 Application Thread와 동시에 수행해 STW를 줄였습니다.",
+              "status": "supported",
+              "reason": "CMS의 Concurrent Mark와 Concurrent Sweep 단계 및 STW 감소 목적이 직접 제시됩니다.",
+              "confidence": 0.98,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "2. `Concurrent Mark`: Application Thread와 동시에 살아 있는 객체를 탐색합니다.\n3. `Remark (STW)`: Marking 중 놓쳤을 수 있는 객체를 추가로 탐색합니다.\n4. `Concurrent Sweep`: Application Thread와 동시에 Garbage가 차지하는 공간을 회수합니다.",
+                  "line": 76,
+                  "heading": "CMS (Concurrent Mark Sweep)"
+                }
+              ]
+            },
+            {
+              "id": "06a4fdb80321acb57955",
+              "quizIndex": 6,
+              "sourceStart": 217,
+              "sourceEnd": 280,
+              "text": "G1은 Heap을 여러 Region으로 나누고, 수집할 Region을 선택적으로 조절해 STW 시간을 관리합니다.",
+              "status": "supported",
+              "reason": "Region 분할, 선택적 수집, 목표 STW 시간을 고려한 조절이 직접 설명됩니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "G1은 Heap을 동일한 크기의 여러 `Region`으로 나누어 관리합니다.\n각 Region은 Eden, Survivor, Old 등의 역할을 가지며, G1은 필요한 Region을 선택적으로 수집합니다.",
+                  "line": 89,
+                  "heading": "Region"
+                },
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "두 방식 모두 STW가 발생하지만, G1은 목표 STW 시간을 고려해 수집할 Region을 조절합니다.",
+                  "line": 98,
+                  "heading": "Region"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "question": "CMS는 Concurrent Marking을 사용한다고 했는데, 구체적으로 어떤 단계로 동작하나요?",
+          "answer": "CMS는 크게 Initial Mark, Concurrent Mark, Remark, Concurrent Sweep 순서로 동작합니다.\n\nInitial Mark에서는 STW 상태에서 탐색 출발점을 식별합니다.\nConcurrent Mark에서는 Application Thread와 동시에 Object Graph를 탐색합니다.\nRemark에서는 다시 STW를 발생시켜 Marking 중 놓쳤을 수 있는 객체를 추가로 탐색합니다.\nConcurrent Sweep에서는 Application Thread와 동시에 Garbage가 차지한 공간을 회수합니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 58,
+          "answerLine": 59,
+          "scopeAligned": true,
+          "scopeReason": "현재 Scene은 CMS의 네 단계와 각 단계의 동작을 직접 설명합니다.",
+          "claims": [
+            {
+              "id": "d6e1044c3e6cb1299e23",
+              "quizIndex": 7,
+              "sourceStart": 0,
+              "sourceEnd": 74,
+              "text": "CMS는 크게 Initial Mark, Concurrent Mark, Remark, Concurrent Sweep 순서로 동작합니다.",
+              "status": "supported",
+              "reason": "CMS 단계가 동일한 순서로 열거됩니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "1. `Initial Mark (STW)`: 초기 탐색 대상을 식별합니다.\n2. `Concurrent Mark`: Application Thread와 동시에 살아 있는 객체를 탐색합니다.\n3. `Remark (STW)`: Marking 중 놓쳤을 수 있는 객체를 추가로 탐색합니다.\n4. `Concurrent Sweep`: Application Thread와 동시에 Garbage가 차지하는 공간을 회수합니다.",
+                  "line": 75,
+                  "heading": "CMS (Concurrent Mark Sweep)"
+                }
+              ]
+            },
+            {
+              "id": "d44e8131b2a289ce8e81",
+              "quizIndex": 7,
+              "sourceStart": 76,
+              "sourceEnd": 115,
+              "text": "Initial Mark에서는 STW 상태에서 탐색 출발점을 식별합니다.",
+              "status": "supported",
+              "reason": "Initial Mark가 STW에서 초기 탐색 대상을 식별한다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "1. `Initial Mark (STW)`: 초기 탐색 대상을 식별합니다.",
+                  "line": 75,
+                  "heading": "CMS (Concurrent Mark Sweep)"
+                }
+              ]
+            },
+            {
+              "id": "48d1e52c0c766e68f63f",
+              "quizIndex": 7,
+              "sourceStart": 116,
+              "sourceEnd": 179,
+              "text": "Concurrent Mark에서는 Application Thread와 동시에 Object Graph를 탐색합니다.",
+              "status": "supported",
+              "reason": "Application Thread와 동시에 Object Graph를 탐색하는 단계로 정의됩니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/concurrent-mark.ko.md",
+                  "quote": "Initial Mark 이후 Application `Thread와 동시에 Object Graph를 탐색`하는 단계입니다.",
+                  "line": 11,
+                  "heading": "Concurrent Mark란?"
+                }
+              ]
+            },
+            {
+              "id": "6ac12756c397e143d1e0",
+              "quizIndex": 7,
+              "sourceStart": 180,
+              "sourceEnd": 236,
+              "text": "Remark에서는 다시 STW를 발생시켜 Marking 중 놓쳤을 수 있는 객체를 추가로 탐색합니다.",
+              "status": "supported",
+              "reason": "Remark의 STW와 누락 가능 객체의 추가 탐색이 직접 설명됩니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "3. `Remark (STW)`: Marking 중 놓쳤을 수 있는 객체를 추가로 탐색합니다.",
+                  "line": 77,
+                  "heading": "CMS (Concurrent Mark Sweep)"
+                }
+              ]
+            },
+            {
+              "id": "87b86b17fe7a5c8494da",
+              "quizIndex": 7,
+              "sourceStart": 237,
+              "sourceEnd": 304,
+              "text": "Concurrent Sweep에서는 Application Thread와 동시에 Garbage가 차지한 공간을 회수합니다.",
+              "status": "supported",
+              "reason": "Concurrent Sweep의 동작을 동일하게 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "4. `Concurrent Sweep`: Application Thread와 동시에 Garbage가 차지하는 공간을 회수합니다.",
+                  "line": 78,
+                  "heading": "CMS (Concurrent Mark Sweep)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "question": "Concurrent Marking 중 Reference가 변경되면 어떤 문제가 발생하며, CMS는 이를 어떻게 해결하나요?",
+          "answer": "Concurrent Marking 중 Reference가 변경되면 살아 있는 객체를 놓칠 수 있습니다.\n예를 들어 GC가 A 객체의 탐색을 완료했고, 아직 탐색하지 않은 B 객체가 C 객체를 참조하고 있다고 가정하겠습니다.\n이때 B → C 참조가 제거되고 A → C 참조가 새롭게 생성되면 문제가 발생합니다.\nGC는 이미 A를 탐색했고 B에서도 C를 찾을 수 없으므로, 살아 있는 C를 놓칠 수 있습니다.\nCMS는 Incremental Update를 통해 이를 해결합니다.\nWrite Barrier로 Reference 변경이 발생한 Card를 기록하고, Concurrent Preclean이나 Remark에서 해당 영역을 다시 탐색합니다.\nCMS는 이 과정에서 Card Table과 Mod Union Table 등의 정보를 활용합니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 67,
+          "answerLine": 68,
+          "scopeAligned": true,
+          "scopeReason": "현재 Scene은 Concurrent Marking의 Reference 변경 문제와 CMS Incremental Update를 상세히 설명합니다.",
+          "claims": [
+            {
+              "id": "ecb840d12b321343b66e",
+              "quizIndex": 8,
+              "sourceStart": 0,
+              "sourceEnd": 57,
+              "text": "Concurrent Marking 중 Reference가 변경되면 살아 있는 객체를 놓칠 수 있습니다.",
+              "status": "supported",
+              "reason": "동시 Marking 중 Reference 변경으로 살아 있는 객체를 놓칠 수 있다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/satb-incremental-update.ko.md",
+                  "quote": "Concurrent Marking은 Application Thread와 동시에 Object를 탐색하기 때문에 Reference가 변경되면 살아 있는 Object를 놓칠 수 있습니다.",
+                  "line": 3,
+                  "heading": "한눈에 보기"
+                }
+              ]
+            },
+            {
+              "id": "d19b32f8a90540a94b01",
+              "quizIndex": 8,
+              "sourceStart": 58,
+              "sourceEnd": 124,
+              "text": "예를 들어 GC가 A 객체의 탐색을 완료했고, 아직 탐색하지 않은 B 객체가 C 객체를 참조하고 있다고 가정하겠습니다.",
+              "status": "supported",
+              "reason": "A가 Black, B가 Gray, C가 White이며 B가 C를 참조하는 동일한 예시가 제시됩니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/satb-incremental-update.ko.md",
+                  "quote": "- a: Black\n- b: Gray\n- c: White",
+                  "line": 46,
+                  "heading": "Reference가 변경되면 어떤 문제가 발생할까?"
+                }
+              ]
+            },
+            {
+              "id": "1ae1d1cdb0df3721e761",
+              "quizIndex": 8,
+              "sourceStart": 125,
+              "sourceEnd": 172,
+              "text": "이때 B → C 참조가 제거되고 A → C 참조가 새롭게 생성되면 문제가 발생합니다.",
+              "status": "supported",
+              "reason": "b.child가 제거되고 a.child가 c를 가리키도록 변경되는 동일한 상황이 제시됩니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/satb-incremental-update.ko.md",
+                  "quote": "a.child = c;\nb.child = null;",
+                  "line": 53,
+                  "heading": "Reference가 변경되면 어떤 문제가 발생할까?"
+                }
+              ]
+            },
+            {
+              "id": "6b01aa4818fdbb616522",
+              "quizIndex": 8,
+              "sourceStart": 173,
+              "sourceEnd": 226,
+              "text": "GC는 이미 A를 탐색했고 B에서도 C를 찾을 수 없으므로, 살아 있는 C를 놓칠 수 있습니다.",
+              "status": "supported",
+              "reason": "이미 탐색한 a와 제거된 b→c 경로 때문에 c를 발견하지 못할 수 있다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/satb-incremental-update.ko.md",
+                  "quote": "c는 a를 통해 여전히 Reachable하지만, GC는 이미 a의 탐색을 끝냈습니다. 또한 b에서 c로 향하는 Reference도 사라졌으므로, GC가 c를 발견하지 못할 수 있습니다.",
+                  "line": 99,
+                  "heading": "어떻게 동작할까?"
+                }
+              ]
+            },
+            {
+              "id": "15e7b47fedcf0dde9411",
+              "quizIndex": 8,
+              "sourceStart": 227,
+              "sourceEnd": 264,
+              "text": "CMS는 Incremental Update를 통해 이를 해결합니다.",
+              "status": "supported",
+              "reason": "CMS가 이 문제 해결을 위해 Incremental Update를 사용한다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/satb-incremental-update.ko.md",
+                  "quote": "이 문제를 해결하기 위해 CMS에서는 Incremental Update를, G1에서는 SATB를 사용합니다.",
+                  "line": 59,
+                  "heading": "Reference가 변경되면 어떤 문제가 발생할까?"
+                }
+              ]
+            },
+            {
+              "id": "152fc6a67817fa4e65a5",
+              "quizIndex": 8,
+              "sourceStart": 265,
+              "sourceEnd": 357,
+              "text": "Write Barrier로 Reference 변경이 발생한 Card를 기록하고, Concurrent Preclean이나 Remark에서 해당 영역을 다시 탐색합니다.",
+              "status": "supported",
+              "reason": "Barrier로 변경 Card를 기록하고 Concurrent Preclean과 Remark에서 처리한다는 설명이 직접 제공됩니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/satb-incremental-update.ko.md",
+                  "quote": "CMS에서는 Barrier가 Reference 변경을 감지하고, 해당 Card를 Card Table에 Dirty로 표시합니다. 이후 CMS는 변경 정보를 Mod Union Table에 반영하고, 해당 영역을 다시 탐색합니다.",
+                  "line": 101,
+                  "heading": "어떻게 동작할까?"
+                },
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/satb-incremental-update.ko.md",
+                  "quote": "CMS는 Incremental Update를 통해 기록한 변경 정보를 Concurrent Preclean과 Remark에서 처리합니다.",
+                  "line": 244,
+                  "heading": "변경된 Reference는 언제 처리할까?"
+                }
+              ]
+            },
+            {
+              "id": "e502e3be655531f16a83",
+              "quizIndex": 8,
+              "sourceStart": 358,
+              "sourceEnd": 411,
+              "text": "CMS는 이 과정에서 Card Table과 Mod Union Table 등의 정보를 활용합니다.",
+              "status": "supported",
+              "reason": "CMS Incremental Update에서 두 자료구조를 활용한다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "CMS에서는 Card Table과 Mod Union Table 등을 활용합니다.",
+                  "line": 125,
+                  "heading": "Concurrent Marking과 Incremental Update / SATB"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "question": "G1은 Concurrent Marking 중 Reference 변경 문제를 어떻게 해결하며, Floating Garbage란 무엇인가요?",
+          "answer": "G1은 SATB(Snapshot At The Beginning)를 사용합니다.\nSATB는 Marking 시작 시점에 살아 있던 객체를 이번 Marking에서 살아 있는 것으로 간주하는 방식입니다.\nReference가 변경되기 직전에 Pre-write Barrier를 통해 필요한 기존 Reference를 SATB Queue에 기록합니다.\nGC는 이 정보를 활용해 Concurrent Marking 중 Reference가 변경되더라도 객체를 놓치지 않도록 합니다.\n다만 Marking 도중 실제로 Garbage가 된 객체도 이번 Marking에서는 살아 있는 것으로 간주될 수 있습니다.\n이러한 객체를 Floating Garbage라고 하며, 이후 GC에서 회수될 수 있습니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 77,
+          "answerLine": 78,
+          "scopeAligned": true,
+          "scopeReason": "현재 Scene은 G1의 SATB, Pre-write Barrier, SATB Queue와 Floating Garbage를 상세히 설명합니다.",
+          "claims": [
+            {
+              "id": "1935872bcae98363819f",
+              "quizIndex": 9,
+              "sourceStart": 0,
+              "sourceEnd": 43,
+              "text": "G1은 SATB(Snapshot At The Beginning)를 사용합니다.",
+              "status": "supported",
+              "reason": "G1이 SATB를 사용한다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/satb-incremental-update.ko.md",
+                  "quote": "SATB는 G1 GC에서 Concurrent Marking의 정확성을 유지하기 위해 사용하는 알고리즘입니다.",
+                  "line": 156,
+                  "heading": "SATB(Snapshot At The Beginning)란?"
+                }
+              ]
+            },
+            {
+              "id": "5f6531f3367aca7cb0e8",
+              "quizIndex": 9,
+              "sourceStart": 44,
+              "sourceEnd": 109,
+              "text": "SATB는 Marking 시작 시점에 살아 있던 객체를 이번 Marking에서 살아 있는 것으로 간주하는 방식입니다.",
+              "status": "supported",
+              "reason": "SATB의 Snapshot 의미를 동일하게 정의합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/satb-incremental-update.ko.md",
+                  "quote": "Marking 시작 시점에 Reachable했던 Object를 이번 Marking에서도 살아 있는 것으로 취급한다는 의미입니다.",
+                  "line": 158,
+                  "heading": "SATB(Snapshot At The Beginning)란?"
+                }
+              ]
+            },
+            {
+              "id": "aea0160f55970a3af063",
+              "quizIndex": 9,
+              "sourceStart": 110,
+              "sourceEnd": 188,
+              "text": "Reference가 변경되기 직전에 Pre-write Barrier를 통해 필요한 기존 Reference를 SATB Queue에 기록합니다.",
+              "status": "supported",
+              "reason": "Pre-write Barrier가 변경 전 기존 Reference를 SATB Buffer/Queue에 기록한다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/satb-incremental-update.ko.md",
+                  "quote": "이러한 동작은 `Pre-write Barrier`를 통해 이루어집니다. Pre-write Barrier는 Reference 필드에 새로운 값을 저장하기 전에 기존 값을 확인하고, 필요한 경우 해당 Reference를 기록합니다.",
+                  "line": 187,
+                  "heading": "어떻게 동작할까?"
+                },
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/satb-incremental-update.ko.md",
+                  "quote": "SATB Queue는 Pre-write Barrier가 수집한 기존 Reference를 GC가 처리할 수 있도록 보관하는 자료구조입니다.",
+                  "line": 192,
+                  "heading": "SATB Queue란?"
+                }
+              ]
+            },
+            {
+              "id": "22a07f34979fda6c6bf4",
+              "quizIndex": 9,
+              "sourceStart": 189,
+              "sourceEnd": 258,
+              "text": "GC는 이 정보를 활용해 Concurrent Marking 중 Reference가 변경되더라도 객체를 놓치지 않도록 합니다.",
+              "status": "supported",
+              "reason": "기존 Reference를 보존해 살아 있던 객체를 놓치지 않는다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/satb-incremental-update.ko.md",
+                  "quote": "즉, SATB는 Reference 변경 이후의 Object를 다시 탐색하기보다 `기존 Reference를 보존하여 Marking 시작 시점에 살아 있던 Object를 놓치지 않는 방식`입니다.",
+                  "line": 188,
+                  "heading": "어떻게 동작할까?"
+                }
+              ]
+            },
+            {
+              "id": "026444097987cd5a56a7",
+              "quizIndex": 9,
+              "sourceStart": 259,
+              "sourceEnd": 327,
+              "text": "다만 Marking 도중 실제로 Garbage가 된 객체도 이번 Marking에서는 살아 있는 것으로 간주될 수 있습니다.",
+              "status": "supported",
+              "reason": "SATB 때문에 이후 도달 불가능해진 객체가 이번 Marking에서 누락되지 않고 살아 있는 것으로 판단될 수 있다고 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/satb-incremental-update.ko.md",
+                  "quote": "이러한 차이 때문에 SATB에서는 이미 Garbage가 된 Object를 이번 Marking에서 살아 있는 것으로 판단할 수 있습니다.",
+                  "line": 235,
+                  "heading": "Incremental Update와 무엇이 다를까?"
+                }
+              ]
+            },
+            {
+              "id": "5a7b76a93f7fc1c9034a",
+              "quizIndex": 9,
+              "sourceStart": 328,
+              "sourceEnd": 378,
+              "text": "이러한 객체를 Floating Garbage라고 하며, 이후 GC에서 회수될 수 있습니다.",
+              "status": "partially-supported",
+              "reason": "현재는 Garbage지만 이번 GC에서 회수되지 않는 객체를 Floating Garbage라고 정의하지만, 이후 GC에서 회수된다는 문장은 직접 제시되지 않습니다.",
+              "confidence": 0.88,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/satb-incremental-update.ko.md",
+                  "quote": "이처럼 현재는 Garbage이지만 이번 GC에서 회수되지 않는 Object를 `Floating Garbage`라고 합니다.",
+                  "line": 237,
+                  "heading": "Incremental Update와 무엇이 다를까?"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "question": "G1의 Young GC와 Mixed GC는 어떤 차이가 있으며, 어떻게 STW 시간을 관리하나요?",
+          "answer": "Young GC는 Young Region을 대상으로 수행하며 STW가 발생합니다.\nMixed GC는 Young Region과 선택된 일부 Old Region을 함께 수집하며, 마찬가지로 STW가 발생합니다.\nG1은 Concurrent Marking을 통해 Region별 생존 정보를 미리 파악합니다.\n이후 Mixed GC에서는 Garbage 회수 효율이 높은 Old Region을 선택적으로 수집합니다.\n이때 목표 STW 시간을 고려해 수집할 Region을 조절합니다.\n단, 목표 STW 시간은 보장되는 값이 아닙니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 86,
+          "answerLine": 87,
+          "scopeAligned": true,
+          "scopeReason": "현재 Scene은 G1 Young GC, Mixed GC와 Region 선택을 통한 STW 관리 방식을 설명합니다.",
+          "claims": [
+            {
+              "id": "cce2be901da8fadb24af",
+              "quizIndex": 10,
+              "sourceStart": 0,
+              "sourceEnd": 45,
+              "text": "Young GC는 Young Region을 대상으로 수행하며 STW가 발생합니다.",
+              "status": "supported",
+              "reason": "Young Region 수집과 STW 발생을 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "- `Young GC`: Young Region을 수집합니다.",
+                  "line": 95,
+                  "heading": "Region"
+                },
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "두 방식 모두 STW가 발생하지만, G1은 목표 STW 시간을 고려해 수집할 Region을 조절합니다.",
+                  "line": 98,
+                  "heading": "Region"
+                }
+              ]
+            },
+            {
+              "id": "4738a894846a065be4a6",
+              "quizIndex": 10,
+              "sourceStart": 46,
+              "sourceEnd": 115,
+              "text": "Mixed GC는 Young Region과 선택된 일부 Old Region을 함께 수집하며, 마찬가지로 STW가 발생합니다.",
+              "status": "supported",
+              "reason": "Mixed GC의 수집 범위와 STW 발생이 직접 설명됩니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "- `Mixed GC`: Young Region과 일부 Old Region을 함께 수집합니다.\n\n두 방식 모두 STW가 발생하지만, G1은 목표 STW 시간을 고려해 수집할 Region을 조절합니다.",
+                  "line": 96,
+                  "heading": "Region"
+                }
+              ]
+            },
+            {
+              "id": "ce79bf854d81beb3e1da",
+              "quizIndex": 10,
+              "sourceStart": 116,
+              "sourceEnd": 167,
+              "text": "G1은 Concurrent Marking을 통해 Region별 생존 정보를 미리 파악합니다.",
+              "status": "supported",
+              "reason": "Concurrent Marking으로 Region별 생존 정보를 파악한다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "`Concurrent Marking`을 통해 Region별 생존 정보를 파악하고, 회수 효율이 높은 Old Region을 선택해 수집합니다.",
+                  "line": 91,
+                  "heading": "Region"
+                }
+              ]
+            },
+            {
+              "id": "bfed7b0babf0436ff3b0",
+              "quizIndex": 10,
+              "sourceStart": 168,
+              "sourceEnd": 225,
+              "text": "이후 Mixed GC에서는 Garbage 회수 효율이 높은 Old Region을 선택적으로 수집합니다.",
+              "status": "supported",
+              "reason": "회수 효율이 높은 Old Region을 선택해 수집한다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "`Concurrent Marking`을 통해 Region별 생존 정보를 파악하고, 회수 효율이 높은 Old Region을 선택해 수집합니다.",
+                  "line": 91,
+                  "heading": "Region"
+                }
+              ]
+            },
+            {
+              "id": "a47ab9fb12d955afee55",
+              "quizIndex": 10,
+              "sourceStart": 226,
+              "sourceEnd": 262,
+              "text": "이때 목표 STW 시간을 고려해 수집할 Region을 조절합니다.",
+              "status": "supported",
+              "reason": "목표 STW 시간을 고려해 Region 수집 범위를 조절한다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "두 방식 모두 STW가 발생하지만, G1은 목표 STW 시간을 고려해 수집할 Region을 조절합니다.",
+                  "line": 98,
+                  "heading": "Region"
+                }
+              ]
+            },
+            {
+              "id": "503562373d76a66906b8",
+              "quizIndex": 10,
+              "sourceStart": 263,
+              "sourceEnd": 290,
+              "text": "단, 목표 STW 시간은 보장되는 값이 아닙니다.",
+              "status": "unsupported",
+              "reason": "목표 STW 시간을 고려한다는 설명은 있지만, 그 값이 보장되지 않는다는 내용은 supplied evidence에 없습니다.",
+              "confidence": 0.98,
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "question": "G1은 CMS의 어떤 문제점을 개선했나요?",
+          "answer": "CMS는 Old Generation에서 Mark-Sweep 방식으로 동작하므로 메모리 단편화가 발생할 수 있습니다.\n전체 여유 공간이 충분하더라도 연속된 공간이 부족하면 객체 할당에 실패해 Full GC가 발생할 수 있습니다.\n또한 Concurrent GC가 메모리를 충분히 회수하기 전에 Old Generation이 가득 차는 Concurrent Mode Failure가 발생할 수 있습니다.\nG1은 살아 있는 객체를 다른 Region으로 복사해 메모리 단편화를 줄입니다.\n또한 Region 단위로 수집 범위를 조절하여 긴 STW가 발생할 가능성을 낮춥니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 95,
+          "answerLine": 96,
+          "scopeAligned": true,
+          "scopeReason": "현재 Scene은 CMS의 단편화와 Concurrent Mode Failure, G1의 개선점을 설명합니다.",
+          "claims": [
+            {
+              "id": "9f178bea7129627b02c0",
+              "quizIndex": 11,
+              "sourceStart": 0,
+              "sourceEnd": 64,
+              "text": "CMS는 Old Generation에서 Mark-Sweep 방식으로 동작하므로 메모리 단편화가 발생할 수 있습니다.",
+              "status": "supported",
+              "reason": "CMS의 Mark-Sweep 방식으로 인한 메모리 단편화가 직접 언급됩니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "CMS는 STW를 줄였지만 Mark-Sweep 방식으로 인한 `메모리 단편화`와, 메모리를 충분히 회수하기 전에 Old Generation이 가득 차는 `Concurrent Mode Failure` 등의 문제가 있었습니다.",
+                  "line": 80,
+                  "heading": "CMS (Concurrent Mark Sweep)"
+                }
+              ]
+            },
+            {
+              "id": "7f7751ec2162e93d247c",
+              "quizIndex": 11,
+              "sourceStart": 65,
+              "sourceEnd": 126,
+              "text": "전체 여유 공간이 충분하더라도 연속된 공간이 부족하면 객체 할당에 실패해 Full GC가 발생할 수 있습니다.",
+              "status": "supported",
+              "reason": "단편화로 연속 공간을 얻기 어려울 수 있고 Allocation Failure가 Full GC 원인이 될 수 있다고 설명합니다.",
+              "confidence": 0.95,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/sweep-compact-copy.ko.md",
+                  "quote": "전체 여유 공간은 충분해도 큰 객체가 들어갈 연속된 공간을 구하기 어려워지는 현상을 Memory Fragmentation이라고 합니다.",
+                  "line": 11,
+                  "heading": "Sweep"
+                },
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/objects.ko.md",
+                  "quote": "- `Allocation Failure`: 새로운 Object를 할당할 공간을 확보하지 못한 경우",
+                  "line": 43,
+                  "heading": "Full GC는 언제 발생하나요?"
+                }
+              ]
+            },
+            {
+              "id": "967f11f62ec05422bc0e",
+              "quizIndex": 11,
+              "sourceStart": 127,
+              "sourceEnd": 220,
+              "text": "또한 Concurrent GC가 메모리를 충분히 회수하기 전에 Old Generation이 가득 차는 Concurrent Mode Failure가 발생할 수 있습니다.",
+              "status": "supported",
+              "reason": "Concurrent Mode Failure를 동일하게 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "메모리를 충분히 회수하기 전에 Old Generation이 가득 차는 `Concurrent Mode Failure`",
+                  "line": 80,
+                  "heading": "CMS (Concurrent Mark Sweep)"
+                }
+              ]
+            },
+            {
+              "id": "4f9480d12f198567a9c9",
+              "quizIndex": 11,
+              "sourceStart": 221,
+              "sourceEnd": 265,
+              "text": "G1은 살아 있는 객체를 다른 Region으로 복사해 메모리 단편화를 줄입니다.",
+              "status": "supported",
+              "reason": "생존 객체를 다른 Region으로 복사하여 단편화를 줄인다고 직접 설명합니다.",
+              "confidence": 0.99,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "이때 살아 있는 객체를 다른 Region으로 복사하므로 메모리 단편화를 줄일 수 있습니다.",
+                  "line": 92,
+                  "heading": "Region"
+                }
+              ]
+            },
+            {
+              "id": "d19b3e633156ca5544ad",
+              "quizIndex": 11,
+              "sourceStart": 266,
+              "sourceEnd": 313,
+              "text": "또한 Region 단위로 수집 범위를 조절하여 긴 STW가 발생할 가능성을 낮춥니다.",
+              "status": "supported",
+              "reason": "G1이 Region 선택과 목표 STW 시간을 통해 STW 시간을 관리하도록 설계되었다고 설명합니다.",
+              "confidence": 0.95,
+              "evidence": [
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "G1은 CMS의 메모리 단편화 문제를 줄이고, STW 시간을 보다 효과적으로 관리하기 위해 설계된 Collector입니다.",
+                  "line": 84,
+                  "heading": "G1 (Garbage First)"
+                },
+                {
+                  "file": "content/scenes/server/java/jvm/heap/garbage-collector/content.ko.md",
+                  "quote": "두 방식 모두 STW가 발생하지만, G1은 목표 STW 시간을 고려해 수집할 Region을 조절합니다.",
+                  "line": 98,
+                  "heading": "Region"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "question": "Safepoint란 무엇이며, JVM은 왜 Application Thread를 임의의 시점에서 중지하지 않나요?",
+          "answer": "Safepoint는 JVM이 Application Thread를 안전하게 중지할 수 있는 지점입니다.\nGC에서는 Stack이나 Register의 객체 Reference를 정확하게 식별해야 하므로 Thread를 임의의 위치에서 중지하지 않습니다.\nHotSpot은 Safepoint에서 OopMap을 통해 객체 Reference의 위치를 파악할 수 있습니다.\n실행 중인 Thread는 Safepoint Poll에 도달해 중지되며, GC 작업이 완료되면 실행을 재개합니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 103,
+          "answerLine": 104,
+          "scopeAligned": false,
+          "scopeReason": "Safepoint, OopMap, Safepoint Poll은 supplied evidence에서 다루지 않습니다.",
+          "claims": [
+            {
+              "id": "a007881655c636499266",
+              "quizIndex": 12,
+              "sourceStart": 0,
+              "sourceEnd": 56,
+              "text": "Safepoint는 JVM이 Application Thread를 안전하게 중지할 수 있는 지점입니다.",
+              "status": "unsupported",
+              "reason": "Safepoint의 정의가 supplied evidence에 없습니다.",
+              "confidence": 0.99,
+              "evidence": []
+            },
+            {
+              "id": "a72a110925dd58a2fb29",
+              "quizIndex": 12,
+              "sourceStart": 57,
+              "sourceEnd": 136,
+              "text": "GC에서는 Stack이나 Register의 객체 Reference를 정확하게 식별해야 하므로 Thread를 임의의 위치에서 중지하지 않습니다.",
+              "status": "unsupported",
+              "reason": "Stack/Register Reference 식별과 임의 위치 중지 제한에 관한 설명이 없습니다.",
+              "confidence": 0.99,
+              "evidence": []
+            },
+            {
+              "id": "9d439f4e63e2718bb7bf",
+              "quizIndex": 12,
+              "sourceStart": 137,
+              "sourceEnd": 198,
+              "text": "HotSpot은 Safepoint에서 OopMap을 통해 객체 Reference의 위치를 파악할 수 있습니다.",
+              "status": "unsupported",
+              "reason": "HotSpot OopMap에 관한 evidence가 없습니다.",
+              "confidence": 0.99,
+              "evidence": []
+            },
+            {
+              "id": "e7d55f2f6e31459dd6ff",
+              "quizIndex": 12,
+              "sourceStart": 199,
+              "sourceEnd": 261,
+              "text": "실행 중인 Thread는 Safepoint Poll에 도달해 중지되며, GC 작업이 완료되면 실행을 재개합니다.",
+              "status": "unsupported",
+              "reason": "Safepoint Poll과 Thread 재개 절차가 supplied evidence에 없습니다.",
+              "confidence": 0.99,
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "index": 13,
+          "question": "Java의 Strong, Soft, Weak, Phantom Reference는 각각 어떤 차이가 있나요?",
+          "answer": "Strong Reference는 일반적인 객체 참조이며, Strong Reference로 도달 가능한 객체는 GC가 회수하지 않습니다.\nSoft Reference는 메모리 상황에 따라 GC가 제거할 수 있는 참조로, 캐시 등에 활용할 수 있습니다.\nWeak Reference는 약한 참조만 남아 있다면 메모리가 충분하더라도 GC가 객체를 회수할 수 있습니다.\n대표적으로 WeakHashMap에서 사용합니다.\nPhantom Reference는 객체에 직접 접근할 수 없으며, ReferenceQueue와 함께 자원 정리 작업에 활용할 수 있습니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 110,
+          "answerLine": 111,
+          "scopeAligned": false,
+          "scopeReason": "Strong, Soft, Weak, Phantom Reference의 의미와 용도는 supplied evidence에서 다루지 않습니다.",
+          "claims": [
+            {
+              "id": "f91e285209bc6ff62b74",
+              "quizIndex": 13,
+              "sourceStart": 0,
+              "sourceEnd": 75,
+              "text": "Strong Reference는 일반적인 객체 참조이며, Strong Reference로 도달 가능한 객체는 GC가 회수하지 않습니다.",
+              "status": "unsupported",
+              "reason": "Strong Reference의 정의와 회수 조건에 관한 evidence가 없습니다.",
+              "confidence": 0.99,
+              "evidence": []
+            },
+            {
+              "id": "c45a3427c7e05f0e1a6e",
+              "quizIndex": 13,
+              "sourceStart": 76,
+              "sourceEnd": 138,
+              "text": "Soft Reference는 메모리 상황에 따라 GC가 제거할 수 있는 참조로, 캐시 등에 활용할 수 있습니다.",
+              "status": "unsupported",
+              "reason": "Soft Reference와 캐시 활용에 관한 evidence가 없습니다.",
+              "confidence": 0.99,
+              "evidence": []
+            },
+            {
+              "id": "1b1a7556db2748d4410b",
+              "quizIndex": 13,
+              "sourceStart": 139,
+              "sourceEnd": 200,
+              "text": "Weak Reference는 약한 참조만 남아 있다면 메모리가 충분하더라도 GC가 객체를 회수할 수 있습니다.",
+              "status": "unsupported",
+              "reason": "Weak Reference의 회수 조건에 관한 evidence가 없습니다.",
+              "confidence": 0.99,
+              "evidence": []
+            },
+            {
+              "id": "f64d343b5e31138e49a3",
+              "quizIndex": 13,
+              "sourceStart": 201,
+              "sourceEnd": 227,
+              "text": "대표적으로 WeakHashMap에서 사용합니다.",
+              "status": "unsupported",
+              "reason": "WeakHashMap 사용 사례가 supplied evidence에 없습니다.",
+              "confidence": 0.99,
+              "evidence": []
+            },
+            {
+              "id": "738ae63eafb70971f1b5",
+              "quizIndex": 13,
+              "sourceStart": 228,
+              "sourceEnd": 305,
+              "text": "Phantom Reference는 객체에 직접 접근할 수 없으며, ReferenceQueue와 함께 자원 정리 작업에 활용할 수 있습니다.",
+              "status": "unsupported",
+              "reason": "Phantom Reference와 ReferenceQueue에 관한 evidence가 없습니다.",
+              "confidence": 0.99,
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "index": 14,
+          "question": "GC가 자주 발생하면 곧바로 Memory Leak이라고 판단할 수 있나요?",
+          "answer": "아닙니다. 짧게 사용하는 객체를 빠르게 생성하고 버리는 Application에서도 Young GC가 자주 발생할 수 있습니다.\nGC 빈도만으로 판단하기보다는 STW 시간, GC 전후 Heap 사용량, 객체 생성 속도, Old Generation의 사용량 추세 등을 함께 확인해야 합니다.\n특히 GC를 반복한 후에도 살아 있는 객체가 지속적으로 증가한다면 Memory Leak을 의심할 수 있습니다.\n",
+          "file": "content/scenes/server/java/jvm/heap/garbage-collector/quiz.ko.yaml",
+          "questionLine": 118,
+          "answerLine": 119,
+          "scopeAligned": false,
+          "scopeReason": "GC 빈도에 따른 Memory Leak 진단 기준은 supplied evidence에서 다루지 않습니다.",
+          "claims": [
+            {
+              "id": "1f10a6ea5c933523c7e3",
+              "quizIndex": 14,
+              "sourceStart": 0,
+              "sourceEnd": 70,
+              "text": "아닙니다. 짧게 사용하는 객체를 빠르게 생성하고 버리는 Application에서도 Young GC가 자주 발생할 수 있습니다.",
+              "status": "unsupported",
+              "reason": "짧은 수명의 객체가 Young Generation에 많다는 설명은 있지만, 객체 생성·폐기 패턴 때문에 Young GC가 자주 발생한다는 진단 주장은 직접 지원되지 않습니다.",
+              "confidence": 0.94,
+              "evidence": []
+            },
+            {
+              "id": "cac26c5a0e4400d781c5",
+              "quizIndex": 14,
+              "sourceStart": 71,
+              "sourceEnd": 160,
+              "text": "GC 빈도만으로 판단하기보다는 STW 시간, GC 전후 Heap 사용량, 객체 생성 속도, Old Generation의 사용량 추세 등을 함께 확인해야 합니다.",
+              "status": "unsupported",
+              "reason": "Memory Leak 판단을 위해 확인해야 할 지표 목록이 supplied evidence에 없습니다.",
+              "confidence": 0.99,
+              "evidence": []
+            },
+            {
+              "id": "f726404620f7d08ff9bd",
+              "quizIndex": 14,
+              "sourceStart": 161,
+              "sourceEnd": 222,
+              "text": "특히 GC를 반복한 후에도 살아 있는 객체가 지속적으로 증가한다면 Memory Leak을 의심할 수 있습니다.",
+              "status": "unsupported",
+              "reason": "GC 후 생존 객체 증가를 Memory Leak 징후로 판단하는 내용이 supplied evidence에 없습니다.",
+              "confidence": 0.99,
+              "evidence": []
+            }
+          ]
+        }
+      ],
+      "latencyMs": 114717,
+      "usage": {
+        "inputTokens": 17666,
+        "outputTokens": 16974,
+        "totalTokens": 34640
+      }
+    }
+  ],
+  "findingStates": {
+    "12096b9b66c0474df1a8": "new",
+    "28ca545bbb3912139fc0": "new",
+    "542e0afebd38e2756785": "new",
+    "91eb7328b484d353336c": "new",
+    "79159606662acae10cf2": "new",
+    "6781c51a348cb0a29604": "new",
+    "b0a4528a73418734b651": "new",
+    "5a7b76a93f7fc1c9034a": "new",
+    "503562373d76a66906b8": "new",
+    "a007881655c636499266": "new",
+    "a72a110925dd58a2fb29": "new",
+    "9d439f4e63e2718bb7bf": "new",
+    "e7d55f2f6e31459dd6ff": "new",
+    "f91e285209bc6ff62b74": "new",
+    "c45a3427c7e05f0e1a6e": "new",
+    "1b1a7556db2748d4410b": "new",
+    "f64d343b5e31138e49a3": "new",
+    "738ae63eafb70971f1b5": "new",
+    "1f10a6ea5c933523c7e3": "new",
+    "cac26c5a0e4400d781c5": "new",
+    "f726404620f7d08ff9bd": "new"
+  },
+  "metrics": {
+    "totalClaims": 75,
+    "supported": 54,
+    "partiallySupported": 7,
+    "unsupported": 14,
+    "contradicted": 0,
+    "evidenceCoverage": 0.72,
+    "latencyMs": 114717,
+    "usage": {
+      "inputTokens": 17666,
+      "outputTokens": 16974,
+      "totalTokens": 34640
+    }
+  },
+  "cost": {
+    "currency": "USD",
+    "inputUsdPerMillion": 0,
+    "outputUsdPerMillion": 0,
+    "estimatedUsd": 0
+  }
+}

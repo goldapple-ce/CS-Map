@@ -28,7 +28,6 @@ const providerClaimSchema = z
     text: z.string().min(1),
     status: claimStatusSchema,
     reason: z.string().min(1),
-    confidence: z.number().min(0).max(1),
     evidence: z.array(evidenceReferenceSchema),
   })
   .strict()
@@ -36,8 +35,6 @@ const providerClaimSchema = z
 const providerQuizSchema = z
   .object({
     quizIndex: z.number().int().min(0),
-    scopeAligned: z.boolean(),
-    scopeReason: z.string().min(1),
     claims: z.array(providerClaimSchema).min(1),
   })
   .strict()
@@ -87,7 +84,6 @@ export type ValidatedClaim = {
   text: string
   status: ClaimStatus
   reason: string
-  confidence: number
   evidence: ValidatedEvidence[]
 }
 
@@ -98,8 +94,6 @@ export type ValidatedQuiz = {
   file: string
   questionLine: number
   answerLine: number
-  scopeAligned: boolean
-  scopeReason: string
   claims: ValidatedClaim[]
 }
 

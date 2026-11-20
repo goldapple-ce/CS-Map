@@ -95,7 +95,7 @@ function claimHtml(
   return `<details class="claim ${escapeHtml(claim.status)}">
     <summary><span class="badge">${escapeHtml(claim.status)}</span> ${escapeHtml(claim.text)}</summary>
     <dl><dt>Finding</dt><dd><code>${escapeHtml(claim.id)}</code> · ${escapeHtml(run.findingStates[claim.id] ?? "not-a-finding")}</dd>
-    <dt>AI reason</dt><dd>${escapeHtml(claim.reason)}</dd><dt>Reference confidence</dt><dd>${Math.round(claim.confidence * 100)}%</dd>
+    <dt>AI reason</dt><dd>${escapeHtml(claim.reason)}</dd>
     <dt>Author</dt><dd>${escapeHtml(author.decision)}${author.resolved ? " · resolved" : ""}${author.note ? ` · ${escapeHtml(author.note)}` : ""}</dd></dl><ul>${evidence}</ul></details>`
 }
 
@@ -107,7 +107,7 @@ export function htmlReport(run: QuizEvidenceRun, decisions: DecisionsFile) {
         `<details open class="scene"><summary>${escapeHtml(scene.sceneId)}</summary>${scene.quizzes
           .map(
             (quiz) =>
-              `<details class="quiz"><summary>Quiz ${quiz.index + 1}: ${escapeHtml(quiz.question)}</summary><p><strong>Source:</strong> <code>${escapeHtml(quiz.file)}:${quiz.questionLine}</code> · answer line ${quiz.answerLine}</p><p><strong>Scope:</strong> ${quiz.scopeAligned ? "aligned" : "mismatch"} — ${escapeHtml(quiz.scopeReason)}</p><p><strong>Answer:</strong> ${escapeHtml(quiz.answer)}</p>${quiz.claims.map((claim) => claimHtml(claim, run, decisions)).join("")}</details>`
+              `<details class="quiz"><summary>Quiz ${quiz.index + 1}: ${escapeHtml(quiz.question)}</summary><p><strong>Source:</strong> <code>${escapeHtml(quiz.file)}:${quiz.questionLine}</code> · answer line ${quiz.answerLine}</p><p><strong>Answer:</strong> ${escapeHtml(quiz.answer)}</p>${quiz.claims.map((claim) => claimHtml(claim, run, decisions)).join("")}</details>`
           )
           .join("")}</details>`
     )

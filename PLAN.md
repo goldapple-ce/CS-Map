@@ -2,10 +2,10 @@
 
 ## 현재 상태
 
-- **MVP 구현 완료 — Fixture 완성과 실제 AI 평가 대기**
+- **MVP 구현 및 HTTPS·Garbage Collector 보정 실험 완료 — 출력 계약 정리와 Concurrency Holdout 대기**
 - Source 수집, OpenAI·결정적 기준 Provider, 구조화 출력 검증, CLI, JSON·Markdown·HTML Report, 이력·Review와 Evaluation Runner를 로컬 도구로 구현했다.
-- HTTPS·Garbage Collector·Concurrency에는 역할과 Source Checksum을 고정한 Manifest만 있다. Mutation은 아직 적용하지 않았고 Ground Truth도 사람이 검증하지 않았으므로 Fixture 계약과 정확도 평가는 완료되지 않았다.
-- 실제 AI 호출과 평가 실험은 아직 시작하지 않았다. 사용할 Model, 평가용 API Key 제공 방식과 정량적 도입 기준은 미정이다.
+- HTTPS 개발 실험과 Garbage Collector 중간 보정 실험에서 실제 AI 호출, 실행 시간과 Token을 기록했다. 다만 고정 Ground Truth와 Concurrency Holdout이 없으므로 최종 정확도 평가는 완료되지 않았다.
+- Garbage Collector 결과를 통해 Claim 분리와 `partially-supported` 판정 기준을 보정했으며, 검증되지 않은 `confidence`와 별도 활용 가치가 없는 Scope 판정을 출력 계약에서 제거했다.
 
 ## 배경 및 문제 정의
 
@@ -15,10 +15,9 @@ CS Map은 Scene 설명과 Quiz를 별도 파일로 관리한다. 콘텐츠가 �
 
 - Quiz Answer가 현재 Scene에서 설명하지 않은 지식을 요구한다.
 - Answer의 주장과 Scene 설명이 서로 모순된다.
-- Question이 묻는 범위와 Answer가 설명하는 범위가 다르다.
 - Quiz 또는 설명 한쪽만 수정돼 기존의 근거 관계가 깨진다.
 
-이는 이번 기능이 검사하려는 위험 유형이다. 현재 콘텐츠에서 각 문제가 실제로 얼마나 발생하는지는 아직 측정하지 않았다.
+이는 이번 기능이 검사하려는 위험 유형이다. HTTPS와 Garbage Collector에서 후보를 확인했지만, 전체 콘텐츠에서 각 문제가 얼마나 발생하는지는 아직 측정하지 않았다.
 
 ### 기존 방식의 한계
 
@@ -28,7 +27,7 @@ CS Map은 Scene 설명과 Quiz를 별도 파일로 관리한다. 콘텐츠가 �
 
 ### 목적
 
-각 Scene의 `quiz.ko.yaml`에 있는 `question`과 `answer`를 함께 분석한다. Answer를 검증 가능한 최소 Claim으로 나누고 현재 Scene의 설명에서 근거를 찾아 Claim별 지원 상태를 구조화한다. 프로그램은 AI가 반환한 파일·위치·인용을 다시 검증하고, 작성자가 검토할 Terminal·Markdown·HTML Report를 생성한다.
+각 Scene의 `quiz.ko.yaml`에 있는 `question`과 `answer`를 함께 분석한다. Answer를 교육적 결론 단위의 Claim으로 나누고 현재 Scene의 설명에서 근거를 찾아 Claim별 지원 상태를 구조화한다. 프로그램은 AI가 반환한 파일·위치·인용을 다시 검증하고, 작성자가 검토할 Terminal·Markdown·HTML Report를 생성한다.
 
 최초 버전은 작성자용 Report-only 도구다. Browser 사용자에게 노출하지 않고, AI가 콘텐츠를 수정하거나 Content Build·배포를 차단하지 않는다.
 
@@ -51,7 +50,7 @@ CS Map은 Scene 설명과 Quiz를 별도 파일로 관리한다. 콘텐츠가 �
 
 ### 포함
 
-- Answer의 최소 Claim 분해와 Question·Answer 범위 일치 검사
+- Answer를 교육적 결론 단위의 Claim으로 분해
 - Claim을 `supported`, `partially-supported`, `unsupported`, `contradicted`로 분류
 - 실제 근거 파일·위치·짧은 인용 제시와 참조 유효성 검사
 - 특정 Scene 검사와 명시적인 전체 검사
@@ -123,22 +122,25 @@ Child Scene 내부 문서와 다른 Scene 문서는 기본 근거에서 제외�
 
 ### Claim 판정 계약
 
+하나의 Claim은 하나의 교육적 결론을 나타내는 연속된 Answer Source Span이다. 서로 다른 근거로 독립적으로 지지되거나 반박될 수 있는 별개의 핵심 결론만 분리한다. 원인과 결과의 관계 자체가 학습 결론이면 하나의 Claim으로 유지하며, 핵심 결론을 바꾸지 않는 수식어와 예시는 별도 Claim으로 분리하지 않는다.
+
 | 상태 | 판정 기준 |
 | --- | --- |
-| `supported` | 현재 Scene 근거가 Claim을 직접 뒷받침한다. |
-| `partially-supported` | 일부만 뒷받침하거나 핵심 조건이 빠져 있다. |
+| `supported` | 현재 Scene 근거가 Claim을 직접 뒷받침하거나, 여러 근거의 관계와 맥락에서 대상 독자가 자연스럽게 결론을 도출할 수 있다. |
+| `partially-supported` | 핵심 결론은 뒷받침되지만 질문에 답하는 데 필요한 원인·조건·범위·중요한 정도나 비교·예외 중 하나가 빠져 있다. 핵심을 바꾸지 않는 수식어·예시·표현 차이는 포함하지 않는다. |
 | `unsupported` | 현재 Scene에서 근거를 찾지 못했다. |
 | `contradicted` | 현재 Scene 설명이 Claim과 반대되거나 양립할 수 없다. |
 
-이 상태는 콘텐츠 오류의 확정이 아니라 작성자가 검토할 AI 판정이다. AI의 Confidence는 참고 정보일 뿐 정확도 지표나 자동 채택 기준으로 사용하지 않는다.
+중요한 정도 표현은 질문의 학습 결론을 구성하면 생략할 수 없다. Garbage Collector Q5의 `작은 Runtime 비용`과 Q6의 `Old Generation은 크기가 크다`는 현재 설명에서 확립되지 않은 중요한 내용이므로 `partially-supported`로 판단한다.
+
+이 상태는 콘텐츠 오류의 확정이 아니라 작성자가 검토할 AI 판정이다.
 
 ### AI 출력과 프로그램 검증
 
 AI는 JSON Schema에 맞춰 다음을 반환한다.
 
 - Scene·Quiz 식별자와 `claimId`, Answer의 Claim 원문 또는 Source Span
-- Question·Answer 범위 일치 여부
-- Claim 상태, 판단 이유와 참고용 Confidence
+- Claim 상태와 판단 이유
 - 근거 파일, 위치·Heading·짧은 인용 또는 근거 없음
 - 현재 Scene 밖 지식이 필요하다고 판단한 이유
 
@@ -240,7 +242,7 @@ Concurrency Fixture의 Mutation 상세와 Ground Truth는 최종 Holdout 평가 
 
 각 실제 콘텐츠 지표는 다음처럼 계산한다.
 
-- `Evidence Coverage = supported Claim / 전체 분석 Claim`. `partially-supported`는 별도 건수로 표시하며 가중치를 주지 않는다. 작성자 판단으로 과거 Run의 Coverage를 소급 변경하지 않는다.
+- `Evidence Coverage = supported Claim / 전체 분석 Claim`. `partially-supported`는 별도 건수로 표시하며 가중치를 주지 않는다. 작성자 판단으로 과거 Run의 Coverage를 소급 변경하지 않는다. Claim 분리 방식이 분모를 바꾸므로 같은 Prompt Version과 Claim 계약을 사용한 Run 사이에서만 비교하는 참고 지표로 사용한다.
 - `Finding 채택률 = 실제 문제 / (실제 문제 + 오탐)`. `검토 전`과 `보류`는 제외한다.
 - `Finding 오탐 비율 = 오탐 / (실제 문제 + 오탐)`. 고정 Fixture의 통계적 False Positive Rate와 구분한다.
 - `해결률 = 해결 완료 / 실제 문제`.
@@ -276,20 +278,18 @@ Concurrency Fixture의 Mutation 상세와 Ground Truth는 최종 Holdout 평가 
 
 - Ground Truth도 작성자가 만들기 때문에 사람의 오류를 완전히 제거할 수 없다.
 - Mutation 성능이 실제 콘텐츠의 모든 오류 탐지 성능을 대변하지 않는다.
-- 동일 입력에서도 Claim 분해와 판정이 달라질 수 있어 Finding ID와 Coverage 비교가 흔들릴 수 있다.
+- 동일 입력에서도 Claim 분해와 판정이 달라질 수 있어 Finding ID와 Coverage 비교가 흔들릴 수 있다. Claim 수 기반 Coverage는 Prompt Version이나 Claim 계약이 다르면 직접 비교하지 않는다.
 - 파일·인용이 실제 존재해도 해당 Claim을 의미적으로 충분히 뒷받침한다는 보장은 없다.
 - Main Repository의 영구 Report 기록은 Git History를 계속 증가시킨다.
 - 이 기능은 콘텐츠 검토 효율과 정합성을 평가하며 사용자 학습 효과를 측정하지 않는다.
 
 ### 실제 평가 전 결정할 사항
 
-- AI Provider와 Model
-- Local API Key 제공 방식
 - Prompt·Model Version 식별 방식과 비용 단가
 - Finding ID와 Ground Truth Matching 세부 규칙
 - Fixture별 Mutation 수, Ground Truth Matching 규칙과 정량적 도입 임계값
 
-Schema 검증, 결정적 기준 Provider와 Fixture 평가 Harness는 외부 설정 없이 구현했다. 실제 Model과 API Key가 준비되기 전에는 AI 정확도·시간·비용을 측정할 수 없다.
+Schema 검증, 결정적 기준 Provider와 Fixture 평가 Harness는 외부 설정 없이 구현했다. 실제 AI 실행 시간과 Token은 기록했지만 고정 Ground Truth와 Holdout이 없으므로 최종 정확도를 주장할 수 없다.
 
 ## 구현 순서와 완료 조건
 
@@ -303,7 +303,7 @@ Schema 검증, 결정적 기준 Provider와 Fixture 평가 Harness는 외부 설
 
 - [x] `REQUIREMENTS.md`에 작성자용 Quiz Semantic QA와 Report-only 경계를 반영한다.
 - [x] `ARCHITECTURE.md`에 Source 수집, Provider Adapter, 검증·Report·평가 Pipeline, Secret과 영구 기록 경계를 반영한다.
-- [x] 근거 범위, Claim 상태, 구조화 출력 Schema, Finding ID와 Report 형식을 확정한다.
+- [x] Claim 분리·`partially-supported` 기준과 Scope·`confidence`를 제거한 구조화 출력 Schema를 확정한다.
 - [x] Provider·Model·Prompt Version과 비용 단가를 설정으로 분리한다.
 - [x] 사용자 화면 용어가 추가되지 않으므로 `WORDS.md`는 변경하지 않는다.
 
@@ -311,7 +311,7 @@ Schema 검증, 결정적 기준 Provider와 Fixture 평가 Harness는 외부 설
 
 - [x] 기존 Content Build의 탐색 규칙을 재사용해 Scene별 Quiz와 허용된 설명을 수집한다.
 - [x] 현재 Scene 밖 문서가 포함되지 않는 입력 Package를 구성한다.
-- [x] Provider Adapter를 통해 Claim, 범위 일치, 상태와 근거를 구조화해 반환한다.
+- [x] Provider Adapter를 통해 Claim, 상태와 근거를 구조화해 반환한다.
 - [x] Schema·Claim Source Span·파일·위치·인용을 코드로 검증한다.
 - [x] 결정적 Provider와 Validator로 Schema 위반과 가짜 근거 차단을 검증한다.
 
