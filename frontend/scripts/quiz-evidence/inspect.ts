@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto"
 import path from "node:path"
 
+import { contentRepository } from "@shared/content/content-repository"
+
 import type { AnalysisProvider, QuizEvidenceRun } from "./contracts.ts"
 import { argumentValues } from "./cli.ts"
 import { loadQuizEvidenceEnvironment } from "./environment.ts"
@@ -17,7 +19,7 @@ import {
   PROMPT_VERSION,
 } from "./provider.ts"
 import { htmlReport, markdownReport, terminalSummary } from "./report.ts"
-import { collectQuizSceneIds, collectSceneEvidence } from "./source.ts"
+import { collectSceneEvidence, loadQuizEvidenceIndex } from "./source.ts"
 import { validateAnalysis } from "./validation.ts"
 
 /**
@@ -94,8 +96,11 @@ async function main() {
       : path.resolve(appRoot, "..")
 
   // 단일 Scene 또는 퀴즈가 존재하는 전체 Scene을 분석 대상으로 설정
+  const evidenceIndex = await loadQuizEvidenceIndex(appRoot)
   const sceneIds =
-    typeof scene === "string" ? [scene] : await collectQuizSceneIds(appRoot)
+    typeof scene === "string"
+      ? [scene]
+      : Object.keys(evidenceIndex).filter((id) => evidenceIndex[id] !== null).sort()
 
   // CLI 인자, 환경 변수, 기본값 순으로 분석 Provider 결정
   const providerName =
@@ -110,7 +115,11 @@ async function main() {
 
   // 각 Scene의 근거 문서 수집 및 분석 수행
   for (const sceneId of sceneIds) {
-    const evidence = await collectSceneEvidence(appRoot, sceneId)
+    const evidence = collectSceneEvidence(
+      evidenceIndex,
+      sceneId,
+      contentRepository.findSceneContent(sceneId)
+    )
     console.log(evidence)
     const result = await provider.analyze(evidence)
 

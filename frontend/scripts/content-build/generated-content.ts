@@ -3,6 +3,10 @@ import type {
   GeneratedSceneModule,
   RouteIndexEntry,
 } from "@shared/content/generated-contract"
+import type {
+  GeneratedQuizEvidenceIndex,
+  GeneratedSceneEvidence,
+} from "@shared/content/quiz-evidence-contract"
 import type { Scene } from "@shared/content/types"
 
 type PreparedSceneFile = { value: Scene }
@@ -13,6 +17,37 @@ export const GENERATED_CONTENT_HEADER =
 export type GeneratedContentFiles = {
   index: string
   scenes: Readonly<Record<string, string>>
+  quizEvidence: string
+}
+
+type SceneWithEvidence = Omit<GeneratedSceneModule["content"], "scene"> & {
+  value: Scene
+  quizEvidence: GeneratedSceneEvidence | null
+}
+
+/** 검사 전용 출처 정보를 만든다. 미게시 Scene만 별도 콘텐츠를 보관한다. */
+export function buildQuizEvidenceIndex(
+  scenes: readonly SceneWithEvidence[],
+  publishedIds: ReadonlySet<string>
+): GeneratedQuizEvidenceIndex {
+  return Object.fromEntries(
+    scenes.map(
+      ({ value, markdown, topicExplanations, areaExplanations, quizEvidence }) => [
+        value.id,
+        quizEvidence && !publishedIds.has(value.id)
+          ? {
+              ...quizEvidence,
+              draftContent: {
+                scene: value,
+                markdown,
+                topicExplanations,
+                areaExplanations,
+              },
+            }
+          : quizEvidence,
+      ]
+    )
+  )
 }
 
 /** Scene의 부모 경로를 계산해 경로순 Route Index를 만든다. */
@@ -51,7 +86,8 @@ export function buildRouteIndex(
 
 /** Scene별 모듈과 기존 동기 콘텐츠 계약을 정적으로 조립하는 index를 작성한다. */
 export function renderContentFiles(
-  data: GeneratedContentData
+  data: GeneratedContentData,
+  quizEvidence: GeneratedQuizEvidenceIndex
 ): GeneratedContentFiles {
   const sceneEntries = Object.entries(data.scenes).map(([id, content], index) => {
     const layout = data.layouts[id]
@@ -82,6 +118,7 @@ export function renderContentFiles(
 
   return {
     scenes,
+    quizEvidence: `${JSON.stringify(quizEvidence, null, 2)}\n`,
     index: [
       GENERATED_CONTENT_HEADER,
       'import type { GeneratedContentData } from "@shared/content/generated-contract"',

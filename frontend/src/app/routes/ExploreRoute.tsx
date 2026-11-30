@@ -1,6 +1,6 @@
 import { useLocation } from "react-router-dom"
 
-import { contentRepository } from "@/content/content-repository"
+import { contentRepository } from "@shared/content/content-repository"
 import { ExplorerShell } from "@/features/explorer/ExplorerShell"
 import { NotFoundRoute } from "./NotFoundRoute"
 

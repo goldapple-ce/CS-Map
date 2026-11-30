@@ -13,7 +13,7 @@ import {
   explanationSelectionUrl,
   parseExplanationHash,
 } from "@/features/explanation/explanation-url"
-import { contentRepository } from "@/content/content-repository"
+import { contentRepository } from "@shared/content/content-repository"
 import { SceneViewport } from "@/features/viewport/SceneViewport"
 import { useSceneNavigation } from "./hooks/use-scene-navigation"
 import { useExplanationPanel } from "./hooks/use-explanation-panel"

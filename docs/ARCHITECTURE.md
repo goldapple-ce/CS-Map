@@ -10,7 +10,7 @@ CS Map은 백엔드가 없는 정적 React 애플리케이션이다. 작성자�
 flowchart LR
     Author["콘텐츠 작성자"] --> Source["YAML · Markdown · Quiz"]
     Source --> Build["Content Build"]
-    Build --> Generated["generated/index.ts · scenes/*.ts"]
+    Build --> Generated["shared/content/generated"]
     Generated --> Repository["Content Repository"]
     User["사용자"] --> App["React 애플리케이션"]
     Repository --> App
@@ -41,12 +41,11 @@ frontend/
 ├── content/                 작성자가 관리하는 YAML·Markdown·Quiz
 ├── scripts/                 Node.js에서 실행되는 Content Build
 │   └── content-build/       Schema, graph 검증과 생성 데이터 조립
-├── shared/                  build와 browser가 공유하는 순수 계약
-│   ├── content/             runtime 콘텐츠와 generated data 타입
+├── shared/                  build와 browser가 공유하는 계약과 조회 코드
+│   ├── content/             Content Repository, runtime 타입과 generated 데이터
 │   └── layout/              Layout 타입과 geometry 상수
 ├── src/                     브라우저 애플리케이션
 │   ├── app/                 Route와 애플리케이션 진입점
-│   ├── content/             generated data adapter와 Repository API
 │   ├── features/explorer/   World, Camera, Scene과 목차
 │   ├── features/explanation/ Markdown, Topic 설명과 Scene별 Quiz
 │   ├── features/home/        홈페이지 소개와 Quiz Preview
@@ -59,21 +58,26 @@ frontend/
 ```mermaid
 flowchart LR
     Shared["shared<br/>순수 타입 · 상수 · 함수"]
-    Scripts["scripts<br/>Node.js Content Build"]
-    Generated["generated/index.ts · scenes/*.ts"]
+    Scripts["scripts<br/>Content Build · Quiz Evidence Inspector"]
+    Repository["shared/content<br/>Content Repository"]
+    Generated["shared/content/generated"]
     Browser["src<br/>Browser Application"]
 
     Scripts --> Shared
     Scripts -->|생성| Generated
+    Scripts -->|검사 입력 조회| Repository
     Generated --> Shared
+    Repository --> Shared
+    Repository --> Generated
     Browser --> Shared
+    Browser --> Repository
     Browser --> Generated
 ```
 
 다음 경계를 지킨다.
 
-- `scripts`와 `src`는 서로 import하지 않는다.
-- `shared`는 `scripts`나 `src`에 의존하지 않는다.
+- `scripts`와 `src`의 애플리케이션 코드는 서로 import하지 않는다. 브라우저와 `quiz:inspect`는 `shared/content`의 Repository에서 Scene을 조회한다.
+- `shared`는 `scripts`나 `src`에 의존하지 않는다. Content Repository는 Node.js나 브라우저 전용 API를 사용하지 않는다.
 - YAML 파싱, Zod Schema, 작성 문서 타입과 정규화는 `scripts/content-build`에만 둔다.
 - 브라우저는 `content` 작성 디렉터리와 파일 경로를 알지 않는다.
 - URL·Scene·Topic처럼 검증이 필요한 조회는 Content Repository를 사용한다. Root Scene ID와 Route 목록처럼 생성 단계에서 보장된 index는 generated data에서 직접 읽는다.
@@ -127,7 +131,7 @@ flowchart TD
 - `scripts/content-build/scene-graph.ts`: Child 소유권, 파생 metadata와 Root 도달 가능성 계산
 - `scripts/content-build/relationship-validation.ts`: Scene 참조와 순환 검증
 - `scripts/elk-scene-layout.ts`: Grid Node box와 직교 Edge 경로 계산
-- `scripts/content-build/source-content.ts`: 작성 파일 탐색, 상대 폴더 경로 기반 Scene ID 검증·주입과 Scene 준비
+- `scripts/content-build/source-content.ts`: 작성 파일 탐색, 상대 폴더 경로 기반 Scene ID 검증·주입, Scene 준비와 퀴즈 검사에 필요한 출처 정보 수집
 - `scripts/content-build/generated-content.ts`: Route 계산과 생성 TypeScript 직렬화
 - `scripts/content-build/generated-file.ts`: 생성물 byte 검증·동기화와 이전 파일 정리
 - `scripts/build-content-index.ts`: 검증·Layout·data 조립 단계 조율과 오류 집계
@@ -136,7 +140,7 @@ flowchart TD
 
 ## 생성 데이터 계약
 
-Content Build는 `src/content/generated/scenes/<scene-id>.ts`에 Scene별 콘텐츠와 Layout을 생성한다. `src/content/generated/index.ts`는 Root Scene ID와 Route 목록을 담고, Scene 파일들을 정적 import로 모아 기존 `contentData` 계약을 제공한다.
+Content Build는 `shared/content/generated/scenes/<scene-id>.ts`에 Scene별 콘텐츠와 Layout을 생성한다. `shared/content/generated/index.ts`는 Root Scene ID와 Route 목록을 담고, Scene 파일들을 정적 import로 모아 기존 `contentData` 계약을 제공한다.
 
 ```ts
 type GeneratedContentData = {
@@ -175,7 +179,7 @@ flowchart LR
 
 ### Content Repository
 
-`src/content/content-repository.ts`는 생성 데이터에서 검증이 필요한 조회만 제공하는 정적 adapter다.
+`shared/content/content-repository.ts`는 브라우저와 `quiz:inspect`가 함께 쓰는 생성 데이터의 동기 조회 계층이다.
 
 - URL에 대응하는 Route 조회
 - Scene과 Markdown 조회
@@ -296,18 +300,20 @@ Search는 generated Route와 Scene을 결합한 `SearchEntry`를 검색 결과�
 
 ## Quiz Evidence Inspector
 
-Quiz Evidence Inspector는 Browser 기능과 분리된 Node.js 작성자 도구다. `scripts/quiz-evidence`가 Source 수집, Provider 호출, 구조·참조 검증, 이력과 Report, 평가를 담당하며 `src`를 import하지 않는다.
+Quiz Evidence Inspector는 Browser 기능과 분리된 Node.js 작성자 도구다. `scripts/quiz-evidence`가 분석 입력 준비, Provider 호출, 구조·참조 검증, 이력과 Report, 평가를 담당한다. 브라우저 애플리케이션 코드는 가져오지 않는다.
 
 ```text
-현재 Scene Source
-  → Source Collector
+Scene별 생성 데이터 + 생성된 출처 정보
+  → 검사 입력 조립
   → Provider Adapter
   → Schema + Source-span/quote Validator
   → immutable Run JSON
   → Markdown / latest HTML / Review Decision / Evaluation
 ```
 
-- Source Collector는 Content Build와 같은 Scene ID 파생 규칙을 사용하고 `quiz.ko.yaml`, 같은 Scene의 설명 Markdown과 Inline Description만 Package에 담는다.
+- `npm run quiz:inspect`는 먼저 Content Build를 실행한다. 작성 디렉터리 탐색과 YAML·Markdown 읽기는 이 빌드에서만 한다. 검사 단계는 공통 Content Repository와 `shared/content/generated/quiz-evidence.json`에서 입력을 조립한다.
+- Content Build는 근거 파일명과 질문·답변의 원본 줄 번호를 검사 전용 생성물에 남긴다. 이미지 URL 변환이 있었던 Markdown의 원문과 미게시 Scene 검사에 필요한 데이터도 이 생성물에 담는다. 브라우저는 검사 전용 생성물을 가져오지 않는다.
+- `--all`의 대상은 검사 전용 생성물에서 찾는다. 각 분석 Package에는 지정한 Scene의 Quiz와 설명만 포함한다. 원본 경로는 리포트에 표시할 문자열이고 검사 단계에서 파일을 여는 데 사용하지 않는다.
 - Provider 경계는 `AnalysisProvider`로 분리한다. OpenAI Adapter는 Responses API Structured Outputs와 `store: false`를 사용해 작성 콘텐츠가 API 응답 저장 대상으로 남지 않게 하며, 결정적 Exact-match Provider는 Network 없이 계약·Report 흐름을 확인한다.
 - JSON Schema 준수는 Provider 출력 형태만 보장한다. Validator가 Quiz 누락·중복, Answer Claim Source Span, 허용 파일과 Exact Quote를 확인하고 Line·Heading을 원문에서 다시 계산한다.
 - Finding ID는 Scene, Question, Claim 상태와 Answer Span·원문 Fingerprint로 만들며 AI의 Reason 표현에는 의존하지 않는다.
@@ -359,7 +365,7 @@ npm run build
 - Content Build: [build-content-index.ts](../frontend/scripts/build-content-index.ts)
 - Build Schema: [schemas.ts](../frontend/scripts/content-build/schemas.ts)
 - 생성 계약: [generated-contract.ts](../frontend/shared/content/generated-contract.ts)
-- Content Repository: [content-repository.ts](../frontend/src/content/content-repository.ts)
+- Content Repository: [content-repository.ts](../frontend/shared/content/content-repository.ts)
 - Scene Layout: [elk-scene-layout.ts](../frontend/scripts/elk-scene-layout.ts), [scene-layout.ts](../frontend/src/features/explorer/layout/scene-layout.ts)
 - World 렌더링: [world-layout.ts](../frontend/src/features/explorer/layout/world-layout.ts), [WorldRenderer.tsx](../frontend/src/features/explorer/components/WorldRenderer.tsx)
 - 탐색 조립: [ExplorerShell.tsx](../frontend/src/features/explorer/ExplorerShell.tsx), [SceneViewport.tsx](../frontend/src/features/explorer/SceneViewport.tsx)

@@ -23,10 +23,9 @@ CS Map의 화면, 탐색과 콘텐츠 표시 기능을 구현하는 React 애플
 
 - `content`: Scene, Topic 설명과 퀴즈
 - `scripts`: YAML과 Markdown을 검증하고 실행용 콘텐츠를 생성하는 Node.js 도구
-- `shared`: Content Build와 브라우저가 함께 사용하는 순수 타입과 Layout 계약
+- `shared`: Content Build와 브라우저가 공유하는 타입·Layout 계약, 브라우저와 검사기가 사용하는 Content Repository와 생성 데이터
 - `src`: 브라우저에서 실행되는 애플리케이션
   - `app`: Route, Provider와 애플리케이션 조립
-  - `content`: 생성 콘텐츠를 조회하는 Repository와 생성 결과
   - `features/explorer`: Scene 렌더링, Layout, Camera와 탐색 상태
   - `features/explanation`: 설명 Markdown과 퀴즈 표시
   - `components/ui`: 여러 기능에서 재사용하는 기본 UI
@@ -35,17 +34,15 @@ CS Map의 화면, 탐색과 콘텐츠 표시 기능을 구현하는 React 애플
 
 ## Scripts와 애플리케이션
 
-`scripts`는 개발 서버나 배포 빌드가 시작되기 전에 Node.js에서 실행된다. Content Build는 작성 YAML을 Zod로 검증하고 Scene 관계, Route와 Layout을 계산한 뒤 Scene별 콘텐츠와 Layout을 `src/content/generated/scenes/<scene-id>.ts`에 작성한다. `src/content/generated/index.ts`는 Route 목록을 담고 Scene 파일들을 정적 import로 묶는다.
+`scripts`는 개발 서버나 배포 빌드가 시작되기 전에 Node.js에서 실행된다. Content Build는 작성 YAML을 Zod로 검증하고 Scene 관계, Route와 Layout을 계산한 뒤 Scene별 콘텐츠와 Layout을 `shared/content/generated/scenes/<scene-id>.ts`에 작성한다. `shared/content/generated/index.ts`는 Route 목록을 담고 Scene 파일들을 정적 import로 묶는다.
 
-브라우저는 생성 데이터를 처음에 한꺼번에 읽으며 원본 YAML이나 Markdown을 다시 읽지 않는다. `content-repository.ts`가 그 데이터를 동기적으로 조회해 Explorer와 Explanation 기능에 전달한다. 생성 파일은 직접 수정하지 않고 `npm run content:build`로 갱신한다.
+브라우저는 생성 데이터를 처음에 한꺼번에 읽으며 원본 YAML이나 Markdown을 다시 읽지 않는다. 브라우저와 Quiz 근거 검사 도구는 `shared/content/content-repository.ts`에서 Scene을 동기적으로 조회한다. 생성 파일은 직접 수정하지 않고 `npm run content:build`로 갱신한다.
 
 의존 방향은 다음과 같다.
 
 ```text
-scripts ──생성──> generated/index.ts · scenes/<scene-id>.ts
-scripts ───────> shared
-src ───────────> generated/index.ts ──> scenes/<scene-id>.ts ──> shared
-src ───────────> shared
+Content Build ──생성──> shared/content/generated/
+브라우저 · Quiz Inspector ──조회──> shared/content/content-repository.ts
 ```
 
 ## Quiz 근거 검사
@@ -59,6 +56,8 @@ npm run quiz:inspect -- --scene https
 ```
 
 `quiz:inspect`는 `frontend/.env.quiz-evidence`를 자동으로 읽는다. 이 파일만 Git ignore 규칙의 적용을 받으며 `.env.quiz-evidence.example`은 추적한다. 파일이 없어도 기존 `export` 방식은 그대로 사용할 수 있고, 같은 값이 양쪽에 있으면 Process 환경 변수가 로컬 파일보다 우선한다.
+
+검사 전에 Content Build가 생성 파일을 갱신한다. 검사 단계는 공통 Repository와 검사 전용 생성물 `shared/content/generated/quiz-evidence.json`만 사용하며, 원본 폴더나 YAML·Markdown은 다시 읽지 않는다. 리포트의 원본 파일명·줄 번호와 미게시 Scene 검사에 필요한 정보도 빌드 때 생성한다.
 
 전체 Scene은 비용이 발생할 수 있으므로 명시적으로 실행한다.
 
@@ -87,7 +86,7 @@ npm run quiz:evaluate -- --run <run-id> --ground-truth tests/fixtures/quiz-evide
 
 선택적으로 `QUIZ_EVIDENCE_INPUT_USD_PER_MILLION`, `QUIZ_EVIDENCE_OUTPUT_USD_PER_MILLION`을 설정하면 Token Usage에서 추정 비용을 기록한다. 실제 Key 값은 `.env`나 문서, Report에 저장하지 않는다.
 
-`scripts`와 `src`는 서로 가져오지 않는다. Zod Schema, YAML 파싱과 콘텐츠 정규화는 `scripts/content-build`에만 있고, `shared`에는 양쪽에서 사용하는 순수 타입·상수·함수만 둔다.
+`scripts`와 `src`의 애플리케이션 코드는 서로 가져오지 않는다. 콘텐츠 작성 형식의 검증과 runtime 정규화는 `scripts/content-build`에서 담당하며, `shared`는 어느 쪽의 애플리케이션 코드에도 의존하지 않는다.
 
 ## 관련 문서
 

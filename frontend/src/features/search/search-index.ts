@@ -1,4 +1,4 @@
-import { contentData } from "@/content/generated"
+import { contentData } from "@shared/content/generated"
 import type { RouteIndexEntry } from "@shared/content/generated-contract"
 import type { Scene } from "@shared/content/types"
 

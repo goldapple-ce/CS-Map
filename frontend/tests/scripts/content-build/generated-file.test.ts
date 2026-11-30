@@ -13,7 +13,7 @@ const temporaryRoots: string[] = []
 async function createAppRoot() {
   const appRoot = await mkdtemp(path.join(tmpdir(), "cs-map-generated-"))
   temporaryRoots.push(appRoot)
-  await mkdir(path.join(appRoot, "src/content/generated"), { recursive: true })
+  await mkdir(path.join(appRoot, "shared/content/generated"), { recursive: true })
   return appRoot
 }
 
@@ -33,15 +33,16 @@ describe("Generated file lifecycle", () => {
     const output = {
       index: "generated index",
       scenes: { sample: "generated scene" },
+      quizEvidence: "{}\n",
     }
     await syncGeneratedContent(buildRoot, output, false)
 
     await expect(
-      readFile(path.join(buildRoot, "src/content/generated/index.ts"), "utf8")
+      readFile(path.join(buildRoot, "shared/content/generated/index.ts"), "utf8")
     ).resolves.toBe("generated index")
     await expect(
       readFile(
-        path.join(buildRoot, "src/content/generated/scenes/sample.ts"),
+        path.join(buildRoot, "shared/content/generated/scenes/sample.ts"),
         "utf8"
       )
     ).resolves.toBe("generated scene")
@@ -49,37 +50,38 @@ describe("Generated file lifecycle", () => {
     const checkRoot = await mkdtemp(path.join(tmpdir(), "cs-map-generated-"))
     temporaryRoots.push(checkRoot)
     await expect(syncGeneratedContent(checkRoot, output, true)).rejects.toThrow(
-      "src/content/generated/scenes/sample.ts is stale; run npm run content:build"
+      "shared/content/generated/scenes/sample.ts is stale; run npm run content:build"
     )
     await expect(
-      access(path.join(checkRoot, "src/content/generated"))
+      access(path.join(checkRoot, "shared/content/generated"))
     ).rejects.toMatchObject({ code: "ENOENT" })
   })
 
   it("check에서는 stale과 첫 obsolete 파일을 순서대로 보고하고 build에서는 동기화한다", async () => {
     const staleRoot = await createAppRoot()
-    const output = { index: "new index", scenes: {} }
+    const output = { index: "new index", scenes: {}, quizEvidence: "{}\n" }
     await expect(
       syncGeneratedContent(staleRoot, output, true)
     ).rejects.toThrow(
-      "src/content/generated/index.ts is stale; run npm run content:build"
+      "shared/content/generated/index.ts is stale; run npm run content:build"
     )
 
     const obsoleteRoot = await createAppRoot()
-    const generatedRoot = path.join(obsoleteRoot, "src/content/generated")
+    const generatedRoot = path.join(obsoleteRoot, "shared/content/generated")
     const oldScene = path.join(generatedRoot, "scenes/removed.ts")
     const nonGenerated = path.join(generatedRoot, "scenes/manual.ts")
     await mkdir(path.dirname(oldScene), { recursive: true })
     await writeFile(oldScene, `${GENERATED_CONTENT_HEADER}\n`)
     await writeFile(nonGenerated, "manual file")
     await writeFile(path.join(generatedRoot, "index.ts"), output.index)
+    await writeFile(path.join(generatedRoot, "quiz-evidence.json"), output.quizEvidence)
     await writeFile(path.join(generatedRoot, "content-data.ts"), "obsolete")
     await writeFile(path.join(generatedRoot, "content-index.ts"), "obsolete")
     await writeFile(path.join(generatedRoot, "route-index.ts"), "obsolete")
     await expect(
       syncGeneratedContent(obsoleteRoot, output, true)
     ).rejects.toThrow(
-      "src/content/generated/content-index.ts is obsolete; run npm run content:build"
+      "shared/content/generated/content-index.ts is obsolete; run npm run content:build"
     )
     await expect(access(path.join(generatedRoot, "route-index.ts"))).resolves.toBe(
       undefined
@@ -113,7 +115,7 @@ describe("Generated file lifecycle", () => {
       outputRelativePath: path.join("sample", "diagram.png"),
       contents: Buffer.from("image bytes"),
     }
-    const output = { index: "content", scenes: {} }
+    const output = { index: "content", scenes: {}, quizEvidence: "{}\n" }
     await syncGeneratedContent(appRoot, output, false, [asset])
 
     const outputPath = path.join(

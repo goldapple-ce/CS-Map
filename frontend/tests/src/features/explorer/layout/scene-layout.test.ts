@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { contentData } from "../../../../../src/content/generated"
+import { contentData } from "../../../../../shared/content/generated"
 import type { Scene } from "@shared/content/types"
 import { createSceneLayout } from "../../../../../src/features/explorer/layout/scene-layout"
 

@@ -8,6 +8,8 @@ import {
 } from "node:fs/promises"
 import path from "node:path"
 
+import { GENERATED_QUIZ_EVIDENCE_FILE } from "@shared/content/quiz-evidence-contract"
+
 import {
   GENERATED_CONTENT_HEADER,
   type GeneratedContentFiles,
@@ -138,16 +140,21 @@ export async function syncGeneratedContent(
   checkOnly: boolean,
   assets: readonly GeneratedContentAsset[] = []
 ) {
-  const generatedRoot = path.join(appRoot, "src/content/generated")
+  const generatedRoot = path.join(appRoot, "shared/content/generated")
   const sceneRoot = path.join(generatedRoot, "scenes")
   const sceneFiles = Object.entries(output.scenes).map(([id, content]) => {
     const fileName = `${contentIdSchema.parse(id)}.ts`
     return [path.join(sceneRoot, fileName), content] as const
   })
   const indexFile = path.join(generatedRoot, "index.ts")
+  const files: ReadonlyArray<readonly [string, string]> = [
+    ...sceneFiles,
+    [indexFile, output.index],
+    [path.join(generatedRoot, GENERATED_QUIZ_EVIDENCE_FILE), output.quizEvidence],
+  ]
 
   if (!checkOnly) await mkdir(sceneRoot, { recursive: true })
-  for (const [filePath, content] of [...sceneFiles, [indexFile, output.index]]) {
+  for (const [filePath, content] of files) {
     if ((await readGeneratedModule(filePath)) === content) continue
     if (checkOnly) {
       throw new Error(

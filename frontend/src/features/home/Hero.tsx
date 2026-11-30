@@ -1,7 +1,7 @@
 import NumberFlow from "@number-flow/react"
 import { useEffect, useState } from "react"
 
-import { contentData } from "@/content/generated"
+import { contentData } from "@shared/content/generated"
 import { buildQuizBank } from "@/features/quiz/quiz-bank"
 
 const knowledgeCount = Object.values(contentData.scenes).reduce(

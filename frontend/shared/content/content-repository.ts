@@ -1,7 +1,7 @@
-import { contentData } from "@/content/generated"
-import type { RouteIndexEntry } from "@shared/content/generated-contract"
-import type { ContentId } from "@shared/content/types"
-import { normalizedSceneNodeLabel } from "@shared/content/scene-label"
+import type { RouteIndexEntry } from "./generated-contract.ts"
+import { contentData } from "./generated/index.ts"
+import { normalizedSceneNodeLabel } from "./scene-label.ts"
+import type { ContentId } from "./types.ts"
 
 export type ExplanationTarget =
   | {
@@ -17,15 +17,23 @@ export type ExplanationTarget =
       label: string
     }
 
+function findSceneContent(id: ContentId) {
+  return Object.hasOwn(contentData.scenes, id)
+    ? contentData.scenes[id]
+    : undefined
+}
+
 /** Scene ID에 대응하는 완성 생성 콘텐츠를 조회하고 unknown ID를 거부한다. */
 function sceneContent(id: ContentId) {
-  const content = contentData.scenes[id]
+  const content = findSceneContent(id)
   if (!content) throw new Error(`Unknown scene: ${id}`)
   return content
 }
 
 /** 생성 데이터 중 조회 시 검증이 필요한 콘텐츠만 노출한다. */
 export const contentRepository = {
+  findSceneContent,
+
   /** URL 경로와 일치하는 Route를 찾는다. */
   findRoute(path: string): RouteIndexEntry | undefined {
     return contentData.routes.find((route) => route.path === path)

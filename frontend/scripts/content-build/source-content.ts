@@ -1,10 +1,15 @@
 import { readdir, readFile } from "node:fs/promises"
 import path from "node:path"
 
-import { parse } from "yaml"
+import { isMap, isSeq, LineCounter, parse, parseDocument } from "yaml"
 import type { ZodType } from "zod"
 
 import type { Scene, SelfCheckQuestion } from "@shared/content/types"
+import type {
+  GeneratedEvidenceDocument,
+  GeneratedQuizSourceLocation,
+  GeneratedSceneEvidence,
+} from "@shared/content/quiz-evidence-contract"
 import {
   prepareMarkdownImages,
   type GeneratedContentAsset,
@@ -29,6 +34,7 @@ type PreparedSceneFile = ContentFile<Scene> & {
   markdown: string
   topicExplanations: Readonly<Record<string, string>>
   areaExplanations: Readonly<Record<string, string>>
+  quizEvidence: GeneratedSceneEvidence | null
 }
 
 type SceneSourceFile = ContentFile<SceneSourceDocument>
@@ -189,14 +195,42 @@ async function loadOptionalQuiz(
     errors.push(`${relativePath(appRoot, quizPath)}: ${errorMessage(error)}`)
     return undefined
   }
-  const result = sceneQuizSchema.safeParse(parse(source))
-  if (result.success) return result.data as SelfCheckQuestion[]
-  for (const issue of result.error.issues) {
-    errors.push(
-      `${relativePath(appRoot, quizPath)}:${issue.path.map(String).join(".") || "root"}: ${issue.message}`
-    )
+  const file = relativePath(appRoot, quizPath)
+  const lineCounter = new LineCounter()
+  const document = parseDocument(source, { lineCounter })
+  if (document.errors.length > 0) {
+    errors.push(...document.errors.map((error) => `${file}: ${error.message}`))
+    return undefined
   }
-  return undefined
+  const result = sceneQuizSchema.safeParse(document.toJS())
+  if (!result.success) {
+    for (const issue of result.error.issues) {
+      errors.push(`${file}:${issue.path.map(String).join(".") || "root"}: ${issue.message}`)
+    }
+    return undefined
+  }
+  if (!isSeq(document.contents)) {
+    errors.push(`${file}: Quiz source locations require a YAML sequence`)
+    return undefined
+  }
+
+  const locations: GeneratedQuizSourceLocation[] = []
+  for (const [index, item] of document.contents.items.entries()) {
+    const question = isMap(item) ? item.get("question", true) : undefined
+    const answer = isMap(item) ? item.get("answer", true) : undefined
+    const questionStart = question?.range?.[0]
+    const answerStart = answer?.range?.[0]
+    if (questionStart === undefined || answerStart === undefined) {
+      errors.push(`${file}: source location is unavailable for Quiz ${index + 1}`)
+      return undefined
+    }
+    locations.push({
+      file,
+      questionLine: lineCounter.linePos(questionStart).line,
+      answerLine: lineCounter.linePos(answerStart).line,
+    })
+  }
+  return { quizzes: result.data as SelfCheckQuestion[], locations }
 }
 
 /** Scene 설명·퀴즈를 확인하고 graph 메타데이터로 화면용 Scene을 준비한다. */
@@ -234,6 +268,11 @@ export async function prepareScenes(
       sceneMarkdownPath,
       markdown
     )
+    const sceneEvidence: GeneratedEvidenceDocument = {
+      kind: "scene",
+      file: relativePath(appRoot, sceneMarkdownPath),
+      ...(markdown === preparedMarkdown.markdown ? {} : { original: markdown }),
+    }
     markdown = preparedMarkdown.markdown
     assets.push(...preparedMarkdown.assets)
     errors.push(
@@ -242,9 +281,20 @@ export async function prepareScenes(
       )
     )
     const quiz = await loadOptionalQuiz(appRoot, directory, errors)
+    const referencedEvidence = new Map<string, GeneratedEvidenceDocument>()
+    const inlineEvidence: GeneratedEvidenceDocument[] = []
     const topicExplanations: Record<string, string> = {}
     for (const [elementId, node] of Object.entries(file.value.nodes)) {
-      if (node.description) topicExplanations[elementId] = node.description
+      if (node.description) {
+        topicExplanations[elementId] = node.description
+        if (quiz) {
+          inlineEvidence.push({
+            kind: "inline",
+            id: elementId,
+            file: `${relativePath(appRoot, file.filePath)}#nodes.${elementId}.description`,
+          })
+        }
+      }
       if (!node.contentRef) continue
       const topicMarkdownPath = path.join(directory, node.contentRef)
       try {
@@ -255,6 +305,16 @@ export async function prepareScenes(
           topicMarkdown
         )
         topicExplanations[elementId] = preparedTopicMarkdown.markdown
+        if (quiz) {
+          referencedEvidence.set(node.contentRef, {
+            kind: "topic",
+            id: elementId,
+            file: relativePath(appRoot, topicMarkdownPath),
+            ...(topicMarkdown === preparedTopicMarkdown.markdown
+              ? {}
+              : { original: topicMarkdown }),
+          })
+        }
         assets.push(...preparedTopicMarkdown.assets)
         errors.push(
           ...preparedTopicMarkdown.errors.map(
@@ -279,6 +339,16 @@ export async function prepareScenes(
           areaMarkdown
         )
         areaExplanations[areaId] = preparedAreaMarkdown.markdown
+        if (quiz) {
+          referencedEvidence.set(area.contentRef, {
+            kind: "area",
+            id: areaId,
+            file: relativePath(appRoot, areaMarkdownPath),
+            ...(areaMarkdown === preparedAreaMarkdown.markdown
+              ? {}
+              : { original: areaMarkdown }),
+          })
+        }
         assets.push(...preparedAreaMarkdown.assets)
         errors.push(
           ...preparedAreaMarkdown.errors.map(
@@ -296,10 +366,21 @@ export async function prepareScenes(
       prepared.push({
         filePath: file.filePath,
         document: file.value,
-        value: normalizeSceneDocument(file.value, metadata, quiz),
+        value: normalizeSceneDocument(file.value, metadata, quiz?.quizzes),
         markdown,
         topicExplanations,
         areaExplanations,
+        quizEvidence: quiz ? {
+          sceneDirectory: relativePath(appRoot, directory),
+          quizzes: quiz.locations,
+          documents: [
+            sceneEvidence,
+            ...[...referencedEvidence]
+              .sort(([left], [right]) => left.localeCompare(right))
+              .map(([, document]) => document),
+            ...inlineEvidence,
+          ],
+        } : null,
       })
     } catch (error) {
       errors.push(

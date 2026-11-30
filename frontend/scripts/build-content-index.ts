@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url"
 
 import type { GeneratedContentData } from "@shared/content/generated-contract"
 import {
+  buildQuizEvidenceIndex,
   buildRouteIndex,
   renderContentFiles,
 } from "./content-build/generated-content.ts"
@@ -97,7 +98,10 @@ async function main() {
 
   await syncGeneratedContent(
     appRoot,
-    renderContentFiles(data),
+    renderContentFiles(
+      data,
+      buildQuizEvidenceIndex(sceneResult.files, reachability.reachable)
+    ),
     checkOnly,
     sceneResult.assets
   )

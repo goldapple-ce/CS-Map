@@ -11,7 +11,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { contentRepository } from "@/content/content-repository"
+import { contentRepository } from "@shared/content/content-repository"
 import { SearchOutline } from "./SearchOutline"
 import { SearchResults } from "./SearchResults"
 import { normalizeSearchText, orderedSearchEntries } from "./search-index"

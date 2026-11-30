@@ -4,6 +4,11 @@ import path from "node:path"
 
 import { afterEach, describe, expect, it } from "vitest"
 
+import { buildQuizEvidenceIndex } from "../../../scripts/content-build/generated-content.ts"
+import {
+  prepareScenes,
+  readSourceDocuments,
+} from "../../../scripts/content-build/source-content.ts"
 import { collectSceneEvidence } from "../../../scripts/quiz-evidence/source.ts"
 
 const temporaryDirectories: string[] = []
@@ -22,6 +27,11 @@ async function fixture() {
   const scene = path.join(appRoot, "content/scenes/parent")
   const child = path.join(scene, "child")
   await mkdir(child, { recursive: true })
+  await writeFile(
+    path.join(appRoot, "content/scenes/scene.yaml"),
+    `title: Root\nsummary: Root\nnodes: {}\n`
+  )
+  await writeFile(path.join(appRoot, "content/scenes/content.ko.md"), "Root")
   await writeFile(
     path.join(scene, "scene.yaml"),
     `title: Parent\nsummary: Parent\nnodes:\n  topic:\n    label: Topic\n    row: 1\n    col: 1\n    contentRef: topic.ko.md\n  inline:\n    label: Inline\n    row: 1\n    col: 2\n    description: Inline evidence\nareas:\n  area:\n    label: Area\n    row: 2\n    col: 1\n    rowSpan: 1\n    colSpan: 1\n    contentRef: area.ko.md\n`
@@ -44,7 +54,15 @@ async function fixture() {
 describe("Quiz evidence source collection", () => {
   it("현재 Scene의 허용된 설명만 수집하고 Child Scene을 제외한다", async () => {
     const appRoot = await fixture()
-    const result = await collectSceneEvidence(appRoot, "parent")
+    const { rootScene, sceneDocuments } = await readSourceDocuments(appRoot)
+    if (!rootScene) throw new Error("Fixture Root Scene is unavailable")
+    const prepared = await prepareScenes(
+      appRoot,
+      sceneDocuments.files,
+      rootScene.value.id
+    )
+    const index = buildQuizEvidenceIndex(prepared.files, new Set())
+    const result = collectSceneEvidence(index, "parent")
 
     expect(result.documents.map((document) => document.kind)).toEqual([
       "scene",

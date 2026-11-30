@@ -75,7 +75,7 @@ describe("Generated content", () => {
       layouts: {
         "enter-google": { width: 10, height: 10, nodes: {}, edges: {} },
       },
-    } as GeneratedContentData)
+    } as GeneratedContentData, {})
 
     expect(index).toContain("GeneratedContentData")
     expect(index).toContain('from "./scenes/enter-google.ts"')

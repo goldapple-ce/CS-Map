@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { contentRepository } from "../../../src/content/content-repository"
-import { contentData } from "../../../src/content/generated"
+import { contentRepository } from "../../../shared/content/content-repository"
+import { contentData } from "../../../shared/content/generated"
 
 describe("contentRepository", () => {
   it("정적 Scene과 상세 콘텐츠를 반환한다", () => {
