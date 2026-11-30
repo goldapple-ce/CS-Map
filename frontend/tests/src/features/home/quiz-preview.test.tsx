@@ -21,7 +21,7 @@ const { mockContentData } = vi.hoisted(() => ({
   },
 }))
 
-vi.mock("@/content/generated/content-data", () => ({
+vi.mock("@/content/generated", () => ({
   contentData: mockContentData,
 }))
 

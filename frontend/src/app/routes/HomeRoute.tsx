@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom"
 import exploreVideo from "/example.mp4"
 
 import { contentRepository } from "@/content/content-repository"
-import { contentData } from "@/content/generated/content-data"
+import { contentData } from "@/content/generated"
 import { EnterGooglePreview } from "@/features/home/EnterGooglePreview"
 import { Hero } from "@/features/home/Hero"
 import { QuizPreview } from "@/features/home/QuizPreview"

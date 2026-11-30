@@ -4,7 +4,7 @@ import type { GeneratedContentData } from "@shared/content/generated-contract"
 import type { Scene } from "@shared/content/types"
 import {
   buildRouteIndex,
-  renderContentData,
+  renderContentFiles,
 } from "../../../scripts/content-build/generated-content.ts"
 
 /** Route 계산과 생성 데이터 직렬화 테스트에 필요한 Scene을 만든다. */
@@ -51,8 +51,8 @@ describe("Generated content", () => {
     ])
   })
 
-  it("단일 생성 계약에 모든 runtime content 범주를 직렬화한다", () => {
-    const content = renderContentData({
+  it("Scene별 모듈과 공통 index에 runtime content 범주를 나눠 직렬화한다", () => {
+    const { index, scenes } = renderContentFiles({
       rootSceneId: "enter-google",
       routes: [
         {
@@ -77,16 +77,18 @@ describe("Generated content", () => {
       },
     } as GeneratedContentData)
 
-    expect(content).toContain("GeneratedContentData")
+    expect(index).toContain("GeneratedContentData")
+    expect(index).toContain('from "./scenes/enter-google.ts"')
+    expect(index).toContain("/explore/enter-google")
     for (const value of [
       "scene markdown",
       "topic markdown",
       "area markdown",
       "question",
-      "/explore/enter-google",
       '"width": 10',
     ]) {
-      expect(content).toContain(value)
+      expect(scenes["enter-google"]).toContain(value)
+      expect(index).not.toContain(value)
     }
   })
 })

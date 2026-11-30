@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react"
-import { contentData } from "@/content/generated/content-data"
+import { contentData } from "@/content/generated"
 import { useNavigate } from "react-router-dom"
 
 type UseSceneNavigationOptions = {

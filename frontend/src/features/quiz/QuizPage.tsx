@@ -3,7 +3,7 @@ import { Check, ChevronDown, RotateCcw, Undo2 } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { Button, buttonVariants } from "@/components/ui/button"
-import { contentData } from "@/content/generated/content-data"
+import { contentData } from "@/content/generated"
 import { cn } from "@/lib/utils"
 import type { GeneratedContentData } from "@shared/content/generated-contract"
 import { QuizMarkdown } from "./QuizMarkdown"

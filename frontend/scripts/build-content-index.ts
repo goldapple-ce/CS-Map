@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 import type { GeneratedContentData } from "@shared/content/generated-contract"
 import {
   buildRouteIndex,
-  renderContentData,
+  renderContentFiles,
 } from "./content-build/generated-content.ts"
 import { syncGeneratedContent } from "./content-build/generated-file.ts"
 import { validateContentGraph } from "./content-build/relationship-validation.ts"
@@ -97,7 +97,7 @@ async function main() {
 
   await syncGeneratedContent(
     appRoot,
-    renderContentData(data),
+    renderContentFiles(data),
     checkOnly,
     sceneResult.assets
   )

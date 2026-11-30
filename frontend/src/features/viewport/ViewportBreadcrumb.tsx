@@ -2,7 +2,7 @@ import { Fragment } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { ChevronRight } from "lucide-react"
 
-import { contentData } from "@/content/generated/content-data"
+import { contentData } from "@/content/generated"
 
 import {
   DropdownMenu,

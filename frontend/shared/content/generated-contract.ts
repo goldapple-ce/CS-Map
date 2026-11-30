@@ -15,6 +15,11 @@ export type GeneratedSceneContent = {
   areaExplanations: Readonly<Record<ContentId, string>>
 }
 
+export type GeneratedSceneModule = {
+  content: GeneratedSceneContent
+  layout: SerializedSceneLayout
+}
+
 export type GeneratedContentData = {
   rootSceneId: ContentId
   routes: readonly RouteIndexEntry[]

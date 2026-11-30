@@ -1,5 +1,5 @@
 import { contentRepository } from "@/content/content-repository"
-import { contentData } from "@/content/generated/content-data"
+import { contentData } from "@/content/generated"
 import { createWorldLayout } from "../explorer/layout/world-layout"
 import { useMemo } from "react"
 import type { RouteIndexEntry } from "@shared/content/generated-contract"

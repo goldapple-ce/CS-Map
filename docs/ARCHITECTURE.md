@@ -10,7 +10,7 @@ CS Map은 백엔드가 없는 정적 React 애플리케이션이다. 작성자�
 flowchart LR
     Author["콘텐츠 작성자"] --> Source["YAML · Markdown · Quiz"]
     Source --> Build["Content Build"]
-    Build --> Generated["generated/content-data.ts"]
+    Build --> Generated["generated/index.ts · scenes/*.ts"]
     Generated --> Repository["Content Repository"]
     User["사용자"] --> App["React 애플리케이션"]
     Repository --> App
@@ -60,7 +60,7 @@ frontend/
 flowchart LR
     Shared["shared<br/>순수 타입 · 상수 · 함수"]
     Scripts["scripts<br/>Node.js Content Build"]
-    Generated["generated/content-data.ts"]
+    Generated["generated/index.ts · scenes/*.ts"]
     Browser["src<br/>Browser Application"]
 
     Scripts --> Shared
@@ -108,7 +108,7 @@ flowchart TD
     Route["Route 계산"]
     Layout["Grid Node · Edge Layout 계산"]
     Assemble["GeneratedContentData 조립"]
-    Output["content-data.ts 직렬화"]
+    Output["Index와 Scene 모듈 직렬화"]
 
     Files --> Parse --> Schema --> Graph --> Normalize
     Normalize --> Route
@@ -136,7 +136,7 @@ flowchart TD
 
 ## 생성 데이터 계약
 
-Content Build는 `src/content/generated/content-data.ts` 하나를 생성한다.
+Content Build는 `src/content/generated/scenes/<scene-id>.ts`에 Scene별 콘텐츠와 Layout을 생성한다. `src/content/generated/index.ts`는 Root Scene ID와 Route 목록을 담고, Scene 파일들을 정적 import로 모아 기존 `contentData` 계약을 제공한다.
 
 ```ts
 type GeneratedContentData = {
@@ -147,7 +147,7 @@ type GeneratedContentData = {
 }
 ```
 
-각 Scene record에는 검색에 사용하는 요약·키워드를 포함한 완성된 `Scene`, Scene Markdown, Topic 설명, Topic과 분리된 Area 설명 record와 선택적 Quiz가 포함된다. Area의 작성용 `contentRef`는 Content Build가 같은 Scene 디렉터리의 Markdown과 로컬 이미지를 검증·변환한 뒤 제거하며, runtime `SceneArea`에는 설명 제공 여부만 남긴다. Root에서 도달할 수 없는 Scene은 Route, Scene과 Layout record에 생성하지 않는다.
+각 Scene 콘텐츠 record에는 검색에 사용하는 요약·키워드를 포함한 완성된 `Scene`, Scene Markdown, Topic 설명, Topic과 분리된 Area 설명 record와 선택적 Quiz가 포함된다. Area의 작성용 `contentRef`는 Content Build가 같은 Scene 디렉터리의 Markdown과 로컬 이미지를 검증·변환한 뒤 제거하며, runtime `SceneArea`에는 설명 제공 여부만 남긴다. Root에서 도달할 수 없는 Scene은 파일과 Route를 생성하지 않는다.
 
 작성된 Light Flow의 문자열 ID와 Edge 쌍은 normalize 단계에서 runtime Edge ID로 바뀌어 `Scene.lightFlows`에 저장된다. 명시적 Edge ID는 그대로 사용하고, ID가 없는 Edge는 기존 순서 기반 ID를 사용한다. 브라우저는 원본 참조 방식을 다시 해석하지 않고 생성된 ID로 기존 Edge Layout을 재사용한다.
 
@@ -319,15 +319,15 @@ Quiz Evidence Inspector는 Browser 기능과 분리된 Node.js 작성자 도구�
 
 ## 현재 결정과 예외
 
-현재는 구조 단순화를 위해 모든 runtime 콘텐츠를 단일 `content-data.ts`에 생성하고 초기 JavaScript에 포함한다. 이는 [제품 요구사항](./REQUIREMENTS.md)의 “첫 화면에서 모든 Scene과 설명을 한꺼번에 불러오지 않는다”는 성능 목표와 다르며, 측정 결과를 확인한 사용자가 현재 규모에서는 허용한 예외다.
+Scene별로 생성 파일을 나누지만, 브라우저는 Index의 정적 import를 통해 모든 runtime 콘텐츠를 초기 JavaScript에 포함한다. 파일 분리는 검사·작성 도구에서 Scene 단위로 다룰 수 있게 하기 위한 것이며, 지연 로딩은 적용하지 않는다. 이는 [제품 요구사항](./REQUIREMENTS.md)의 “첫 화면에서 모든 Scene과 설명을 한꺼번에 불러오지 않는다”는 성능 목표에 대해 사용자가 허용한 예외다.
 
-전환 측정값은 다음과 같다.
+이전에 초기 일괄 로딩으로 전환할 때의 측정값은 다음과 같다.
 
 - 초기 JavaScript: 881,315 → 1,194,547 bytes, 35.54% 증가
 - 전체 JavaScript 합계: 1,396,098 → 1,194,547 bytes, 14.44% 감소
 - 생성 `content-data.ts`: 665,681 bytes
 
-실제 초기 로딩 병목이 확인되면 Scene별 generated module, 동적 import, module Promise cache와 인접 Scene prefetch를 다시 검토한다. 측정 없이 이 복잡성을 미리 추가하지 않는다.
+실제 초기 로딩 병목이 확인되면 동적 import, module Promise cache와 인접 Scene prefetch를 다시 검토한다.
 
 ## 변경 가이드
 

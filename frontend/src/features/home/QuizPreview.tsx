@@ -3,7 +3,7 @@ import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { Button, buttonVariants } from "@/components/ui/button"
-import { contentData } from "@/content/generated/content-data"
+import { contentData } from "@/content/generated"
 import { QuizMarkdown } from "@/features/quiz/QuizMarkdown"
 import { buildQuizBank } from "@/features/quiz/quiz-bank"
 import { cn } from "@/lib/utils"

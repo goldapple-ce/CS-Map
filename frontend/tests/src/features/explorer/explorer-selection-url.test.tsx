@@ -22,7 +22,7 @@ import {
 } from "react-router-dom"
 
 import { ExploreRoute } from "../../../../src/app/routes/ExploreRoute"
-import { contentData } from "../../../../src/content/generated/content-data"
+import { contentData } from "../../../../src/content/generated"
 
 const panel = vi.hoisted(() => ({
   expandViewport: vi.fn(),

@@ -8,12 +8,18 @@ import {
 } from "node:fs/promises"
 import path from "node:path"
 
+import {
+  GENERATED_CONTENT_HEADER,
+  type GeneratedContentFiles,
+} from "./generated-content.ts"
 import type { GeneratedContentAsset } from "./markdown-images.ts"
+import { contentIdSchema } from "./schemas.ts"
 
 const obsoleteGeneratedFiles = [
   "content-index.ts",
   "route-index.ts",
   "scene-layout-index.ts",
+  "content-data.ts",
 ]
 
 /** 애플리케이션 루트 기준 경로를 슬래시 형식으로 바꾼다. */
@@ -90,28 +96,75 @@ async function syncGeneratedAssets(
   )
 }
 
-/** 단일 생성 파일을 동기화하고 알려진 이전 생성 파일을 순서대로 정리한다. */
+async function readGeneratedModule(filePath: string) {
+  try {
+    return await readFile(filePath, "utf8")
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined
+    throw error
+  }
+}
+
+/** 삭제된 Scene의 모듈만 정리 대상으로 삼고 다른 파일은 남긴다. */
+async function obsoleteSceneModules(
+  directory: string,
+  expectedFiles: ReadonlySet<string>
+) {
+  let entries
+  try {
+    entries = await readdir(directory, { withFileTypes: true })
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return []
+    throw error
+  }
+
+  const obsolete: string[] = []
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.endsWith(".ts")) continue
+    const filePath = path.join(directory, entry.name)
+    if (expectedFiles.has(filePath)) continue
+    const content = await readGeneratedModule(filePath)
+    if (content?.startsWith(`${GENERATED_CONTENT_HEADER}\n`)) {
+      obsolete.push(filePath)
+    }
+  }
+  return obsolete.sort()
+}
+
+/** Scene 파일을 먼저 동기화하고 참조가 완성된 뒤 index와 이전 생성물을 갱신한다. */
 export async function syncGeneratedContent(
   appRoot: string,
-  output: string,
+  output: GeneratedContentFiles,
   checkOnly: boolean,
   assets: readonly GeneratedContentAsset[] = []
 ) {
   const generatedRoot = path.join(appRoot, "src/content/generated")
-  const outputPath = path.join(generatedRoot, "content-data.ts")
-  if (checkOnly) {
-    if ((await readFile(outputPath, "utf8").catch(() => "")) !== output) {
+  const sceneRoot = path.join(generatedRoot, "scenes")
+  const sceneFiles = Object.entries(output.scenes).map(([id, content]) => {
+    const fileName = `${contentIdSchema.parse(id)}.ts`
+    return [path.join(sceneRoot, fileName), content] as const
+  })
+  const indexFile = path.join(generatedRoot, "index.ts")
+
+  if (!checkOnly) await mkdir(sceneRoot, { recursive: true })
+  for (const [filePath, content] of [...sceneFiles, [indexFile, output.index]]) {
+    if ((await readGeneratedModule(filePath)) === content) continue
+    if (checkOnly) {
       throw new Error(
-        `${relativePath(appRoot, outputPath)} is stale; run npm run content:build`
+        `${relativePath(appRoot, filePath)} is stale; run npm run content:build`
       )
     }
-  } else {
-    await mkdir(generatedRoot, { recursive: true })
-    await writeFile(outputPath, output)
+    await writeFile(filePath, content)
   }
 
-  for (const fileName of obsoleteGeneratedFiles) {
-    const filePath = path.join(generatedRoot, fileName)
+  const obsoleteFiles = [
+    ...obsoleteGeneratedFiles.map((fileName) => path.join(generatedRoot, fileName)),
+    ...(await obsoleteSceneModules(
+      sceneRoot,
+      new Set(sceneFiles.map(([filePath]) => filePath))
+    )),
+  ]
+  for (const filePath of obsoleteFiles) {
     try {
       await access(filePath)
     } catch (error) {

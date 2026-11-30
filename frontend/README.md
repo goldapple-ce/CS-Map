@@ -35,16 +35,16 @@ CS Map의 화면, 탐색과 콘텐츠 표시 기능을 구현하는 React 애플
 
 ## Scripts와 애플리케이션
 
-`scripts`는 개발 서버나 배포 빌드가 시작되기 전에 Node.js에서 실행된다. Content Build는 작성 YAML을 Zod로 검증하고 Scene 관계, Route와 Layout을 계산한 뒤 Markdown과 퀴즈를 포함한 완성 데이터를 `src/content/generated/content-data.ts` 하나에 작성한다.
+`scripts`는 개발 서버나 배포 빌드가 시작되기 전에 Node.js에서 실행된다. Content Build는 작성 YAML을 Zod로 검증하고 Scene 관계, Route와 Layout을 계산한 뒤 Scene별 콘텐츠와 Layout을 `src/content/generated/scenes/<scene-id>.ts`에 작성한다. `src/content/generated/index.ts`는 Route 목록을 담고 Scene 파일들을 정적 import로 묶는다.
 
-브라우저는 원본 YAML이나 Markdown을 다시 읽지 않는다. `content-repository.ts`가 생성된 정적 데이터를 기존 비동기 Repository API로 조회하고 Explorer와 Explanation 기능에 전달한다. 생성 파일은 직접 수정하지 않고 `npm run content:build`로 갱신한다.
+브라우저는 생성 데이터를 처음에 한꺼번에 읽으며 원본 YAML이나 Markdown을 다시 읽지 않는다. `content-repository.ts`가 그 데이터를 동기적으로 조회해 Explorer와 Explanation 기능에 전달한다. 생성 파일은 직접 수정하지 않고 `npm run content:build`로 갱신한다.
 
 의존 방향은 다음과 같다.
 
 ```text
-scripts ──생성──> generated/content-data.ts
+scripts ──생성──> generated/index.ts · scenes/<scene-id>.ts
 scripts ───────> shared
-src ───────────> generated/content-data.ts ──> shared
+src ───────────> generated/index.ts ──> scenes/<scene-id>.ts ──> shared
 src ───────────> shared
 ```
 

@@ -1,4 +1,4 @@
-import { contentData } from "@/content/generated/content-data"
+import { contentData } from "@/content/generated"
 import type { Scene } from "@shared/content/types"
 import type {
   SceneLayout,

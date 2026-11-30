@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { contentRepository } from "../../../src/content/content-repository"
-import { contentData } from "../../../src/content/generated/content-data"
+import { contentData } from "../../../src/content/generated"
 
 describe("contentRepository", () => {
   it("정적 Scene과 상세 콘텐츠를 반환한다", () => {
@@ -16,7 +16,7 @@ describe("contentRepository", () => {
 
   it("Topic 설명 없음과 unknown 콘텐츠 오류 계약을 유지한다", () => {
     expect(
-      contentRepository.getTopicExplanation(contentData.rootSceneId, "https")
+      contentRepository.getTopicExplanation(contentData.rootSceneId, "tcp-ip")
     ).toBeUndefined()
     expect(() => contentRepository.getScene("missing-scene")).toThrow(
       "Unknown scene: missing-scene"
@@ -56,7 +56,7 @@ describe("contentRepository", () => {
       label: "Keyspace",
     })
     expect(
-      contentRepository.findExplanationTarget(contentData.rootSceneId, "https")
+      contentRepository.findExplanationTarget(contentData.rootSceneId, "tcp-ip")
     ).toBeUndefined()
     expect(
       contentRepository.findExplanationTarget(
