@@ -1,128 +1,70 @@
 # 한눈에 보기
 
-Method Area는 JVM이 Loading한 Class의 구조와 Method, Field 같은 `Class 단위 정보`를 저장하는 영역입니다.
-
-이를 이해하면 Heap에 저장되는 객체 정보와 Class 자체의 정보를 구분할 수 있고, Class Metadata가 계속 쌓여 발생하는 `Metaspace` 부족 문제를 분석할 수 있습니다.
+Method Area는 JVM에서 `클래스 단위의 정보를 저장하고 관리하는 메모리 영역`입니다.
+클래스의 구조, 필드 및 메서드 정보, Bytecode, Runtime Constant Pool 등이 저장되며 모든 Thread가 공유합니다.
+클래스 메타데이터는 해당 클래스를 정의한 `ClassLoader의 생명주기와 밀접한 관련`이 있습니다.
 
 ---
 
-# Method Area란
+# Method Area란?
 
-Method Area는 JVM이 Loading한 Class와 관련된 정보를 저장하는 Runtime Data Area입니다.
+Method Area는 JVM이 클래스를 로드하고 실행하는 데 필요한 `클래스 단위의 정보를 저장하는 메모리 영역`입니다.
+JVM이 시작될 때 생성되며, 모든 Thread가 공유합니다.
 
-대표적으로 다음과 같은 정보가 관리됩니다.
+동일한 클래스로 여러 객체를 생성하더라도 클래스의 구조와 메서드 정보는 동일합니다.
+따라서 객체마다 클래스 정보를 저장하지 않고 Method Area에서 관리하며, JVM은 이를 기반으로 객체 생성, 필드 접근, 메서드 호출 등을 수행합니다.
 
-- Class 구조 정보
-- Field 정보
-- Method 정보
-- Method Bytecode
-- Runtime Constant Pool
-- Class와 관련된 Runtime 정보
+---
 
-Method Area는 특정 Thread만 사용하는 영역이 아니라 여러 Thread가 공유합니다.
+# 저장되는 정보
 
-같은 Class를 이용해 여러 객체를 만들더라도 Class의 구조 자체는 동일하기 때문에 Class 정보는 공용 영역에서 관리됩니다.
+- `클래스 정보`: 클래스 이름, 접근 제어자, 상속 관계, 구현한 인터페이스 등의 정보
+- `필드 정보`: 필드 이름, 타입, 접근 제어자, Offset 등의 정보
+- `메서드 정보`: 메서드 이름, 매개변수 타입, 반환 타입, 접근 제어자 등의 정보
+- `Bytecode`: 메서드를 실행하기 위한 JVM 명령어
+- `Runtime Constant Pool`: 클래스, 필드, 메서드에 대한 Symbolic Reference와 상수 등의 정보
+- `객체 정보`: 인스턴스의 메모리 크기, 필드 배치, 메모리 정렬 등의 정보
+
+HotSpot JVM에서는 이러한 정보를 기반으로 객체 생성 시 필요한 메모리 크기를 파악하고, 필드 접근 시 객체 내부의 필드 위치를 확인합니다.
+단, 배열은 길이에 따라 객체의 크기가 달라지므로 클래스 메타데이터와 배열의 길이를 함께 사용하여 필요한 메모리 크기를 계산합니다.
 
 ---
 
 # Runtime Constant Pool
 
-각 Class에는 Compile 과정에서 만들어진 Constant Pool 정보가 존재합니다.
+Runtime Constant Pool은 클래스 로딩 과정에서 .class 파일의 Constant Pool을 기반으로 구성되며, 클래스마다 독립적으로 존재합니다.
 
-JVM은 Class를 Loading하면서 이 정보를 Runtime에서 사용할 수 있는 형태로 관리합니다.
+- `Literal`: 정수, 실수, 문자열 등 초기화 및 연산에 사용되는 상수 정보
+- `Symbolic Reference`: 클래스, 필드, 메서드를 이름과 Descriptor 등을 기반으로 참조하는 정보
 
-여기에는 문자열 Literal, 숫자 Constant, Class 이름, Method나 Field를 참조하기 위한 Symbolic Reference 같은 정보가 포함될 수 있습니다.
+JVM은 Linking의 Resolution 과정에서 Symbolic Reference를 실제 대상에 접근할 수 있는 Direct Reference로 해결합니다.
+이후 Bytecode를 실행할 때 해결된 참조 정보를 재사용할 수 있습니다.
 
-예를 들어 다음 코드가 있다면:
+## 클래스 메타데이터와 실제 값
 
-```java
-String message = "hello";
-```
-
-`"hello"` 같은 Literal이나 Method, Class 참조에 필요한 정보가 Constant Pool과 연결됩니다.
-
-Runtime Constant Pool은 Class가 실행되는 동안 이러한 정보를 Runtime에서 사용할 수 있도록 관리하는 영역입니다.
+Method Area는 필드의 정의 정보를 관리하는 영역이지, 필드의 실제 값을 저장하는 영역은 아닙니다.
+Runtime Constant Pool에 존재하는 `상수는 초기화나 연산에 사용되는 데이터`이며, 필드의 `실제 값과는 별개`입니다.
+따라서 필드의 값이 변경되더라도 Runtime Constant Pool의 상수는 변경되지 않습니다.
 
 ---
 
-# Method Bytecode
+# Method Area의 구현 방식과 변화
 
-Java Method는 Compile되면 Bytecode로 변환됩니다.
+Method Area는 JVM 명세에서 정의한 논리적인 메모리 영역으로, HotSpot JVM에서는 Java 7까지 PermGen을 사용했으며, Java 8부터 Metaspace를 사용합니다.
 
-예를 들어 다음 Method가 있다고 가정합니다.
+- `PermGen`: 클래스 메타데이터를 관리하기 위한 `Heap의 특수한 영역`으로, 최대 크기가 제한되어 있어 필요한 메모리 크기를 사전에 예측하고 설정해야 했습니다.
+- `Metaspace`: PermGen을 대체하여 `Native Memory`에서 클래스 메타데이터를 관리하며, 필요한 메모리 공간을 동적으로 확장할 수 있습니다.
 
-```java
-public int add(int a, int b) {
-    return a + b;
-}
-```
-
-Compile된 Class에는 이 Method의 이름, Parameter, Return Type과 함께 실행할 Bytecode 정보가 포함됩니다.
-
-JVM은 Class를 Loading할 때 이러한 Method 정보를 관리하고, Execution Engine은 이를 이용해 Method를 실행합니다.
-
-즉 Method Area는 단순히 Class 이름만 저장하는 것이 아니라 `이 Class가 어떤 Method를 가지고 있고 그 Method를 어떻게 실행해야 하는지`에 대한 정보도 관리합니다.
+클래스 메타데이터에 필요한 Metaspace 공간을 확보하지 못하면 `OutOfMemoryError: Metaspace`가 발생할 수 있습니다.
 
 ---
 
-# 여러 Thread가 공유하는 이유
+## PermGen에서 Metaspace로 변경된 이유
 
-Method Area에 저장되는 정보는 특정 객체나 특정 Method 호출에만 필요한 정보가 아닙니다.
+클래스 메타데이터는 일반적인 Heap 객체와 달리 해당 클래스를 정의한 ClassLoader 단위로 생명주기를 공유합니다.
+하지만 `PermGen`은 클래스 메타데이터를 `GC가 직접 관리`하는 메모리 영역에 저장했기 때문에, GC에서 일반 객체와 클래스 메타데이터의 서로 다른 특성을 고려해야 했습니다.
 
-하나의 Class 정보는 여러 Thread가 동시에 사용할 수 있습니다.
+이를 개선하기 위해 `Metaspace`는 클래스 메타데이터를 `Native Memory로 분리`하고, `ClassLoader 단위로 메모리를 할당`하도록 변경했습니다.
+ClassLoader가 언로딩되면 해당 ClassLoader에 할당된 메모리 공간을 일괄적으로 회수할 수 있으므로 메모리 관리가 단순해지고 GC 구현의 복잡성도 줄어듭니다.
 
-예를 들어 여러 Thread가 같은 Service Method를 실행하더라도 Method Bytecode 자체를 Thread마다 따로 저장할 필요는 없습니다.
-
-모든 Thread가 같은 Class와 Method 정보를 공유하고, 실제 Method 호출에 필요한 실행 상태는 각 Thread의 JVM Stack에서 따로 관리됩니다.
-
----
-
-# Metaspace와의 관계
-
-`Method Area`는 JVM Specification에서 정의하는 논리적인 Runtime Data Area입니다.
-
-HotSpot JVM에서는 Java 8 이후 Class Metadata를 저장하기 위해 `Metaspace`를 사용합니다.
-
-Metaspace는 Java Heap이 아니라 Native Memory를 사용합니다.
-
-따라서 `Method Area = Metaspace`라고 완전히 동일하게 보기보다는, HotSpot JVM이 Method Area에 필요한 Class Metadata를 관리하기 위해 Metaspace를 사용하는 것으로 이해하는 것이 좋습니다.
-
----
-
-# Metaspace가 부족해지는 경우
-
-Application에서 Class가 계속 Loading되고 기존 Class와 ClassLoader가 해제되지 않으면 Class Metadata가 계속 쌓일 수 있습니다.
-
-이런 상황은 다음과 같은 환경에서 발생할 수 있습니다.
-
-- Runtime에 Class를 계속 생성하는 경우
-- Plugin을 반복해서 Loading하는 경우
-- Application Server에서 Application을 반복해서 Reload하는 경우
-- Hot Reload 과정에서 이전 ClassLoader가 해제되지 않는 경우
-
-Metaspace를 모두 사용하면 다음과 같은 오류가 발생할 수 있습니다.
-
-```text
-java.lang.OutOfMemoryError: Metaspace
-```
-
-이 문제는 객체가 Heap에 많이 쌓여 발생하는 `Java heap space`와는 원인이 다릅니다.
-
----
-
-# ClassLoader와 Metaspace
-
-Class Metadata의 생명주기는 ClassLoader와 밀접하게 연결되어 있습니다.
-
-특정 ClassLoader가 Loading한 Class들이 더 이상 필요하지 않고 해당 ClassLoader 자체도 더 이상 참조되지 않으면 Class Unloading을 통해 관련 Metadata가 정리될 수 있습니다.
-
-반대로 ClassLoader가 계속 참조되고 있다면 해당 ClassLoader가 Loading한 Class Metadata도 계속 남을 수 있습니다.
-
-따라서 Metaspace 사용량이 계속 증가한다면 단순히 Class 개수만 보는 것이 아니라 `어떤 ClassLoader가 계속 살아 있는지`도 확인할 필요가 있습니다.
-
----
-
-# 참고 자료
-
-- [Java Virtual Machine Specification — Method Area](https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html#jvms-2.5.4)
-- [Oracle Java — Java Command Options](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html)
+또한 Native Memory를 사용하여 PermGen처럼 최대 메모리 크기를 사전에 예측하고 설정해야 하는 부담을 줄였습니다.

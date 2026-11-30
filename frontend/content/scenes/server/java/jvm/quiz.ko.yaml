@@ -1,113 +1,121 @@
-- question: GC(Garbage Collection)란 무엇이며, 어떤 원리로 제거할 객체를 판단하고 메모리를 회수하나요?
+- question: JVM의 Runtime Data Area를 구성하는 메모리 영역과 각 영역의 역할을 설명해 주세요.
   answer: |
-    GC는 JVM Heap에서 더 이상 사용되지 않는 객체의 메모리를 자동으로 회수하는 기능입니다.
-
-    1. GC Root를 시작점으로 객체 그래프를 탐색합니다.
-    2. Root에서 도달 가능한 객체는 살아 있는 객체로, 도달할 수 없는 객체는 Garbage로 판단합니다.
-    3. Collector에 따라 Mark-Sweep, Mark-Compact 또는 Copying 등의 방법으로 메모리를 회수합니다.
-
-    즉, 단순한 참조 횟수가 아니라 도달 가능성을 기준으로 판단합니다.
-
-- question: Java가 Reference Counting 대신 GC Root 기반의 도달 가능성 분석을 사용하는 이유는 무엇인가요? 구체적인 객체 관계를 예로 들어 설명해 주세요.
-  answer: |
-    Reference Counting은 객체가 서로 순환 참조하면 애플리케이션에서 더 이상 사용하지 않아도 참조 횟수가 0이 되지 않는 문제가 있습니다.
-
-    예를 들어 객체 A와 B가 서로를 참조하더라도 Stack이나 Static Field 같은 외부 GC Root에서 두 객체를 가리키는 참조가 모두 사라지면 더는 사용할 수 없습니다. Reference Counting에서는 횟수가 남지만, 도달 가능성 분석에서는 둘 다 Root에서 도달할 수 없으므로 Garbage로 판단할 수 있습니다.
-
-- question: JVM의 대표적인 GC Root에는 무엇이 있나요? 그리고 static 컬렉션이 메모리 누수의 원인이 될 수 있는 이유를 GC Root 관점에서 설명해 주세요.
-  answer: |
-    대표적인 GC Root는 다음과 같습니다.
-
-    - 실행 중인 Thread의 Stack Frame에 있는 지역 변수와 매개변수
-    - 로딩된 Class의 Static Field를 통해 참조되는 객체
-    - JNI Reference
-
-    Static Collection이 애플리케이션 실행 기간 내내 유지되면 Collection이 참조하는 요소도 GC Root에서 계속 도달 가능한 상태가 됩니다. 더 이상 사용하지 않는 객체를 Collection에서 제거하지 않으면 GC가 회수하지 못해 메모리 누수가 발생할 수 있습니다.
-
-- question: Java 클래스가 JVM에 로딩된 후 사용할 수 있게 되기까지의 전체 절차를 설명해 주세요. 특히 Linking 내부 단계까지 알고 있다면 함께 설명해 주세요.
-  answer: |
-    Class는 크게 Loading → Linking → Initialization 순서로 사용할 수 있는 상태가 됩니다.
-
-    1. Loading: ClassLoader가 Bytecode를 읽고 JVM이 Class Metadata와 대응하는 Class 객체를 생성합니다.
-    2. Linking
-       - Verification: Bytecode의 구조와 안전성을 검사합니다.
-       - Preparation: Static Field에 필요한 메모리를 확보하고 기본값을 할당합니다.
-       - Resolution: Constant Pool의 Symbolic Reference를 실제 Class, Field와 Method의 Direct Reference로 연결합니다. 이 단계는 필요할 때까지 지연될 수 있습니다.
-    3. Initialization: Static Field의 명시적 초기값을 할당하고 Static Initializer를 실행합니다.
-
-- question: 클래스 로딩 과정에서 Preparation과 Initialization은 Static Field를 각각 어떻게 처리하나요? 일반 Static Field와 컴파일 타임 상수의 차이도 함께 설명해 주세요.
-  answer: |
-    - Preparation: Static Field의 메모리를 확보하고 일반적으로 Type의 기본값을 할당합니다. 숫자형은 0, boolean은 false, Reference Type은 null입니다.
-    - Initialization: 개발자가 작성한 명시적 초기값을 할당하고 Static Initializer를 실행합니다.
-
-    다만 Primitive Type이나 String Type의 static final Field가 Compile-time Constant라면 값이 Class File의 ConstantValue Attribute에 저장됩니다. 이 경우 Preparation에서 기본값 대신 상숫값이 설정될 수 있습니다. 객체 생성이나 Method 호출이 필요한 값은 Compile-time Constant가 아니므로 Initialization에서 할당됩니다.
-
-- question: JVM의 ClassLoader는 어떤 종류가 있으며, Parent Delegation Model이 무엇인지 설명해 주세요. 또한 이 구조를 사용하는 이유는 무엇인가요?
-  answer: |
-    ClassLoader는 크게 다음과 같이 나눌 수 있습니다.
-
-    - Application ClassLoader: Application Classpath의 Class와 외부 Library를 Loading합니다.
-    - Platform Class Loader: Java Platform이 제공하는 Module과 Library를 Loading합니다.
-    - Bootstrap ClassLoader: Java의 핵심 Class를 Loading합니다.
-
-    Parent Delegation Model에서는 ClassLoader가 자신이 바로 Class를 Loading하기 전에 먼저 상위 ClassLoader에 요청합니다. 이 구조는 Java 핵심 Class가 Application이 정의한 같은 이름의 Class로 쉽게 대체되는 것을 막습니다.
-
-- question: 패키지명과 클래스명이 완전히 같은 두 클래스라도 서로 다른 ClassLoader가 각각 로딩하면 JVM은 이들을 같은 타입으로 볼까요? 그 이유도 설명해 주세요.
-  answer: |
-    아니요. 패키지명과 Class 이름이 같더라도 서로 다른 ClassLoader가 각각 Loading했다면 JVM은 서로 다른 Type으로 판단합니다.
-
-    JVM에서 Class의 정체성은 완전한 이름과 그 Class를 정의한 ClassLoader의 조합으로 결정됩니다. 따라서 두 Class를 서로 형변환하면 ClassCastException이 발생할 수 있습니다.
-
-- question: JVM의 Runtime Data Area를 설명해 주세요. 특히 Heap, Method Area, JVM Stack, PC Register, Native Method Stack이 각각 어떤 데이터를 저장하며 Thread 간 공유 여부는 어떻게 다른가요?
-  answer: |
-    Runtime Data Area는 JVM이 프로그램을 실행하면서 사용하는 Memory 영역입니다.
+    Runtime Data Area는 JVM이 Application을 실행하면서 사용하는 메모리 영역입니다.
 
     - 모든 Thread가 공유
-      - Heap: 객체와 배열이 저장되며 GC의 주요 관리 대상입니다.
-      - Method Area: Class Metadata, Method 정보, Runtime Constant Pool과 Static Field 관련 정보가 저장됩니다. HotSpot JVM에서는 이를 구현한 영역으로 Metaspace를 사용합니다.
+      - Heap: 객체와 배열을 저장하며 GC의 주요 관리 대상입니다.
+      - Method Area: 클래스 메타데이터, Bytecode, Runtime Constant Pool 등을 관리합니다.
     - Thread마다 독립
-      - JVM Stack: Method 호출마다 Stack Frame을 만들며 Local Variable Array, Operand Stack과 반환 정보 등을 저장합니다.
-      - PC Register: 현재 실행 중인 JVM Instruction의 위치를 나타냅니다.
-      - Native Method Stack: JNI 등을 통한 Native Method 실행에 사용됩니다.
+      - JVM Stack: Method 실행에 필요한 Stack Frame을 관리합니다.
+      - PC Register: 현재 실행 중인 JVM 명령어의 위치를 추적합니다.
+      - Native Method Stack: Native Method의 실행 정보를 관리합니다.
 
-- question: StackOverflowError와 OutOfMemoryError는 각각 어떤 상황에서 발생하나요? JVM Stack과 Heap 관점에서 비교해 주세요.
+- question: JVM에서 클래스 로딩 및 초기화가 이루어지는 과정을 설명해 주세요.
   answer: |
-    StackOverflowError는 특정 Thread의 JVM Stack에 Stack Frame을 더 만들 수 없을 때 발생합니다. 종료 조건이 없는 재귀 호출이나 지나치게 깊은 Method 호출이 대표 원인이며, 일반적으로 해당 Thread의 호출 깊이와 관련됩니다.
+    클래스 로딩 및 초기화는 Loading, Linking, Initialization의 세 단계로 이루어집니다.
 
-    OutOfMemoryError는 JVM이 필요한 Memory를 더 확보할 수 없을 때 발생합니다. Heap 부족이 대표적이지만 Metaspace, Thread 생성을 위한 Native Memory, Direct Buffer Memory 부족 등도 원인이 될 수 있습니다.
+    - Loading: ClassLoader를 통해 클래스의 바이너리 데이터를 가져와 Method Area에 클래스 메타데이터를 구성하고, Heap에 Class 객체를 생성합니다.
+    - Linking
+      - Verification: 클래스의 유효성을 검증합니다.
+      - Preparation: static 필드의 저장 공간을 준비하고 기본값을 설정합니다.
+      - Resolution: Symbolic Reference를 Direct Reference로 해결합니다.
+    - Initialization: static 필드 초기화 표현식과 static 초기화 블록을 실행합니다.
 
-    즉, StackOverflowError는 주로 한 Thread의 호출 Stack 깊이 문제이고, OutOfMemoryError는 JVM이 특정 Memory 자원을 더 할당하지 못하는 문제입니다.
+    Resolution은 실제 참조가 필요한 시점까지 지연될 수 있습니다.
 
-- question: JVM Stack에 생성되는 Stack Frame은 어떤 요소로 구성되며, 메서드가 호출되고 반환될 때 Stack Frame은 어떻게 동작하나요?
+- question: |
+    다음 코드를 실행하면 객체가 만들어지기까지 어떤 일이 일어나고, 지역 변수 `user`에는 무엇이 저장되나요?
+
+    ```java
+    User user = new User("Kim");
+    ```
   answer: |
-    Stack Frame은 하나의 Method 호출에 필요한 실행 정보를 저장합니다.
+    `new User("Kim")`은 Heap에 객체를 위한 공간을 확보하고, 필드를 기본값으로 설정한 뒤 필드 초기화와 생성자 본문의 코드를 실행합니다.
+    대입할 때는 객체 자체가 아니라 그 참조값을 현재 Stack Frame의 지역 변수 `user`에 저장합니다.
 
-    - Local Variable Array: Parameter, this Reference와 Local Variable을 저장합니다.
-    - Operand Stack: 연산 값, Method Argument와 Return Value를 처리합니다.
-    - 그 밖에 Dynamic Linking과 Method 반환 정보 등이 들어 있습니다.
-
-    Method가 호출되면 해당 Thread의 JVM Stack에 새 Frame이 Push되어 현재 Frame이 됩니다. Method가 정상 종료되면 결과를 호출한 Method에 전달하고 Frame이 Pop되어 이전 Frame으로 돌아갑니다. 예외 처리기를 찾는 동안 Frame이 차례로 제거되는 과정은 Stack Unwinding이라고 합니다.
-
-- question: JVM은 Java Bytecode를 어떻게 실행하나요? Interpreter와 JIT Compiler의 역할 및 차이를 설명해 주세요.
+- question: 클래스 로딩 및 초기화 과정에서 발생하는 동시성 문제를 JVM은 어떻게 해결하나요?
   answer: |
-    ClassLoader가 클래스의 Bytecode를 JVM에 로딩하면 처음에는 Interpreter가 Bytecode 명령어를 하나씩 해석하여 실행합니다. Interpreter는 컴파일을 기다리지 않고 바로 실행할 수 있지만, 같은 코드를 실행할 때마다 반복해서 해석해야 한다는 단점이 있습니다.
-    JVM은 실행 중 메서드 호출 횟수와 반복문 실행 빈도 등의 프로파일링 정보를 수집합니다. 자주 실행되는 Hot Code를 발견하면 JIT Compiler가 해당 Bytecode를 현재 CPU가 직접 실행할 수 있는 Native Machine Code로 컴파일하고 Code Cache에 저장합니다. 이후에는 해석하지 않고 컴파일된 코드를 실행하므로 성능이 향상됩니다.
-    즉 Interpreter는 빠른 시작에 유리하고, JIT Compiler는 반복 실행 성능과 런타임 최적화에 유리합니다.
+    - Loading: Class Loading Lock을 통해 동일한 클래스가 중복으로 정의되는 것을 방지합니다.
+    - Linking: 여러 Thread가 동일한 Symbolic Reference를 해결할 수 있으므로, 해결된 참조 정보의 일관성과 가시성을 보장합니다.
+    - Initialization: Initialization Lock과 초기화 상태를 관리하여 초기화의 중복 실행을 방지하고 초기화된 값의 가시성을 보장합니다.
 
-- question: Java 애플리케이션을 시작한 직후보다 일정 시간 실행한 뒤 성능이 좋아지는 JVM Warm-up 현상이 발생하는 이유는 무엇인가요?
+- question: 여러 Thread가 동시에 Heap에 객체를 생성할 때 JVM은 어떻게 동시성을 제어하나요?
   answer: |
-    JVM Warm-up은 애플리케이션 실행 초기에 충분한 런타임 정보와 최적화된 Native Code가 아직 준비되지 않았기 때문에 발생합니다. 초기에는 Interpreter가 Bytecode를 해석하여 실행하고, JVM은 메서드 호출 횟수, 반복문 실행 빈도, 실제 사용 타입 등의 프로파일링 정보를 수집합니다.
-    이후 자주 실행되는 Hot Code를 JIT Compiler가 Native Machine Code로 컴파일하고 인라이닝, 불필요한 코드 제거 등의 최적화를 적용합니다. 클래스 로딩과 초기화도 점차 완료되기 때문에 일정 시간 후에는 초기보다 성능이 좋아집니다.
-    따라서 Warm-up은 JIT 컴파일뿐 아니라 클래스 로딩 및 초기화, 런타임 프로파일 수집과 최적화가 누적된 결과입니다.
+    여러 Thread가 동시에 메모리를 할당하면 동일한 메모리 공간을 할당받는 Race Condition이 발생할 수 있습니다.
+    HotSpot JVM은 CAS 등을 활용하여 메모리 할당의 원자성을 보장합니다.
+    또한 TLAB을 통해 각 Thread가 여러 객체를 생성할 수 있는 메모리 공간을 한 번에 확보하도록 하여 경합의 빈도를 줄입니다.
 
-- question: 일반 Thread와 Daemon Thread는 무엇이 다르며, JVM은 어떤 조건에서 종료되나요?
+- question: Constant Pool과 Runtime Constant Pool의 차이는 무엇이며, JVM은 이를 어떻게 활용하나요?
   answer: |
-    User Thread는 애플리케이션의 주요 작업을 수행하는 일반 Thread입니다. 하나 이상의 User Thread가 실행 중이면 main Thread가 끝났더라도 JVM은 일반적으로 종료되지 않습니다.
-    Daemon Thread는 User Thread를 보조하는 백그라운드 작업에 사용됩니다. JVM은 살아 있는 User Thread가 하나도 없으면 Daemon Thread가 남아 있더라도 종료 절차를 시작합니다. 이때 Daemon Thread의 작업 완료나 finally 실행을 기다려주지 않을 수 있습니다.
-    따라서 반드시 완료되어야 하는 파일 저장, 데이터베이스 반영 같은 작업을 Daemon Thread에만 맡기면 안 됩니다. Thread를 시작하기 전에 setDaemon(true)를 호출해야 하며, 시작한 뒤 변경하면 IllegalThreadStateException이 발생합니다
+    Constant Pool은 .class 파일에 존재하며, JVM은 클래스 로딩 과정에서 이를 기반으로 Method Area에 Runtime Constant Pool을 구성합니다.
+    Runtime Constant Pool에는 상수와 클래스, 필드, Method에 대한 Symbolic Reference 등이 존재합니다.
+    JVM은 Bytecode 실행 과정에서 이를 참조하고, Resolution을 통해 해결된 참조 정보를 재사용합니다.
 
-- question: Heap 공간이 충분히 남아 있는데도 Thread를 너무 많이 생성하면 OutOfMemoryError unable to create native thread가 발생할 수 있는 이유는 무엇인가요?
+- question: ClassLoader의 계층 구조와 Parent Delegation Model을 설명해 주세요.
   answer: |
-    Java의 Platform Thread는 일반적으로 운영체제 Thread와 연결되며, Thread마다 JVM Stack을 비롯한 Native Memory와 운영체제의 Thread 관리 자원이 필요합니다.
-    따라서 Heap에 여유가 있어도 프로세스가 사용할 수 있는 Native Memory가 부족하거나, 운영체제의 Thread 수 제한 또는 가상 주소 공간 제한에 도달하면 새로운 Thread를 만들 수 없습니다. 이때 JVM은 OutOfMemoryError: unable to create native thread를 발생시킬 수 있습니다.
+    - Bootstrap ClassLoader: Java의 핵심 클래스를 로드합니다.
+    - Platform ClassLoader: Bootstrap ClassLoader가 담당하지 않는 Java 플랫폼 클래스를 로드합니다.
+    - Application ClassLoader: Application 클래스와 외부 Library를 로드합니다.
 
+    Parent Delegation Model은 자신이 직접 클래스를 로드하기 전에 부모 ClassLoader에게 로딩을 위임하는 방식입니다.
+    이를 통해 공통 클래스의 중복 로딩을 줄이고 Java 핵심 클래스가 우선적으로 로드되도록 합니다.
+
+- question: JVM Stack의 Stack Frame은 어떻게 구성되며, 어떤 역할을 하나요?
+  answer: |
+    Stack Frame은 하나의 Method를 실행하는 데 필요한 정보를 관리합니다.
+
+    - Local Variable Array: this, 매개변수, 지역 변수 등을 저장합니다.
+    - Operand Stack: 연산에 필요한 피연산자와 중간 결과를 관리합니다.
+    - Runtime Constant Pool 참조: Dynamic Linking을 지원합니다.
+
+    Method가 호출되면 Stack Frame이 생성되고, 실행이 종료되면 반환값을 호출한 Method에 전달한 뒤 제거됩니다.
+
+- question: StackOverflowError와 OutOfMemoryError의 차이는 무엇인가요?
+  answer: |
+    StackOverflowError는 Thread의 Stack 사용량이 허용 크기를 초과할 때 발생하며, 과도한 재귀 호출이 대표적인 원인입니다.
+    OutOfMemoryError는 JVM이 필요한 메모리나 자원을 추가로 확보하지 못할 때 발생합니다.
+    Heap뿐만 아니라 Metaspace, Native Memory 부족이나 OS의 Thread 수 제한 등으로도 발생할 수 있습니다.
+
+- question: JVM은 왜 Interpreter와 JIT Compiler를 함께 사용하나요?
+  answer: |
+    Interpreter는 별도의 Compile 과정 없이 Bytecode를 실행할 수 있지만, 동일한 명령어를 반복적으로 해석하는 비용이 발생합니다.
+    JVM은 Profiling을 통해 Hot Code를 식별하고, JIT Compiler를 통해 기계어로 Compile하여 Code Cache에 저장합니다.
+    이를 통해 불필요한 Compile 비용을 줄이면서 반복 실행되는 Code의 성능을 개선할 수 있습니다.
+    이러한 최적화가 점차 이루어지면서 Warm-up 전후의 실행 성능에 차이가 발생할 수 있습니다.
+
+- question: HotSpot JVM은 왜 C1 Compiler와 C2 Compiler를 함께 사용하나요?
+  answer: |
+    C1 Compiler와 C2 Compiler의 차이는 컴파일 속도와 최적화 수준에 있습니다.
+    C1은 컴파일 속도가 빠르지만 최적화 수준이 비교적 낮으며, C2는 컴파일 비용이 높지만 더 높은 수준의 최적화를 수행합니다.
+    HotSpot JVM은 C1을 통해 빠르게 기계어로 컴파일하고 Profiling 정보를 수집하며, 실행 빈도가 높은 Hot Code를 C2를 통해 추가로 최적화합니다.
+    이를 Tiered Compilation이라고 하며, 컴파일 비용과 실행 성능 사이의 균형을 유지할 수 있습니다.
+
+- question: JIT Compilation과 AOT Compilation의 차이를 설명하고, 각각 어떤 Application 환경에서 유리한지 설명해 주세요.
+  answer: |
+    JIT Compilation은 Application 실행 중 Profiling 정보를 기반으로 기계어를 생성하고 최적화하는 방식이며, AOT Compilation은 빌드 시점에 미리 기계어로 컴파일하는 방식입니다.
+    JIT는 실제 실행 패턴에 따라 동적으로 최적화할 수 있지만, 컴파일 비용과 Warm-up 시간이 발생합니다.
+    반면 AOT는 실행 시점의 컴파일 비용이 없으므로 시작 시간이 짧지만, 특정 OS와 CPU 아키텍처에 종속되며 동적인 최적화가 어렵습니다.
+    따라서 JIT는 장시간 실행되며 지속적인 처리 성능이 중요한 Server Application에 유리할 수 있고, AOT는 빠른 시작과 낮은 메모리 사용량이 중요한 Microservice나 Serverless 환경에서 유리할 수 있습니다.
+
+- question: Java는 플랫폼 독립적이지만, JNI를 통해 Native Library를 사용하는 경우에도 플랫폼 독립성을 유지할 수 있나요?
+  answer: |
+    Native Library는 이미 기계어로 컴파일되어 있으므로 특정 OS와 CPU 아키텍처에 종속됩니다.
+    따라서 Native Library를 사용하는 Application은 실행 환경별로 라이브러리를 배포하거나, 지원하는 환경의 라이브러리를 하나의 JAR에 포함하고 Runtime에 적합한 라이브러리를 선택하여 로드해야 합니다.
+    Java Bytecode 자체의 플랫폼 독립성은 유지되지만, Application의 실행 가능 범위는 Native Library의 지원 환경에 따라 달라집니다.
+
+- question: Java에서 Method 내부에 생성된 객체를 반환하면 해당 Method의 Stack Frame이 제거됩니다. 그런데도 반환된 객체를 계속 사용할 수 있는 이유는 무엇인가요?
+  answer: |
+    Method 내부에서 생성된 객체는 Heap에 저장되며, Stack Frame에는 객체의 참조값이 저장됩니다.
+    Method가 종료되면 객체의 참조값이 호출한 Method의 Operand Stack으로 전달된 후 기존 Stack Frame이 제거됩니다.
+    따라서 Stack Frame이 제거되더라도 Heap에 생성된 객체는 제거되지 않으며, 전달받은 참조값을 통해 계속 사용할 수 있습니다.
+
+- question: Java에서 static 필드와 인스턴스 필드는 각각 어느 메모리 영역에 저장되며, 생명주기는 어떻게 다른가요?
+  answer: |
+    HotSpot JVM에서 static 필드의 실제 값은 Heap에 존재하는 Class 객체에 저장되며, 인스턴스 필드의 실제 값은 Heap의 각 인스턴스 객체에 저장됩니다.
+    static 필드는 클래스 단위로 관리되므로 클래스의 생명주기를 따르며, 클래스 언로딩 시 함께 제거될 수 있습니다.
+    반면 인스턴스 필드는 해당 객체의 생명주기를 따르며, 객체가 GC에 의해 회수될 때 함께 제거됩니다.
+
+- question: Thread마다 지역 변수가 따로 있으면, 그 변수가 가리키는 Heap 객체도 Thread-safe한가요?
+  answer: |
+    아니요. 지역 변수는 Thread마다 따로 있어도, 서로 다른 Thread의 지역 변수가 같은 Heap 객체를 가리킬 수 있습니다.
+    따라서 지역 변수에 참조를 담았다는 것만으로 그 객체의 Thread Safety가 보장되지는 않습니다.

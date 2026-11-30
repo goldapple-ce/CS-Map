@@ -111,7 +111,6 @@ areas:
     col: 2
     rowSpan: 3
     colSpan: 3
-    contentRef: runtime-data-area.ko.md
   thread-specific-area:
     label: Thread별 영역
     row: 2
