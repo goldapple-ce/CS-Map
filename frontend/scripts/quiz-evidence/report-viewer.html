@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz Evidence Report</title>
+  <style>
+    :root {
+      font-family: system-ui, sans-serif;
+      color: #19243a;
+      background: #f2f5fc;
+      --surface: #fff;
+      --border: #d6deee;
+      --accent: #4146a8;
+      --accent-soft: #e9ecff;
+      --muted: #52607a;
+    }
+    body { max-width: 1100px; margin: auto; padding: 24px; }
+    h1, h2 { margin: 0; }
+    header { border-bottom: 1px solid var(--border); }
+    header h1 { color: var(--accent); }
+    nav { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+    a { color: var(--accent); }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    nav a { background: var(--accent-soft); border-radius: 999px; padding: 6px 12px; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    nav a[aria-current] { color: #fff; background: var(--accent); font-weight: 700; }
+    .card, details { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 12px 0; padding: 16px; }
+    .meta { color: var(--muted); overflow-wrap: anywhere; }
+    .runs { padding-left: 1.5rem; }
+    .runs li + li { margin-top: 1rem; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    .metric { color: var(--status-text, var(--accent)); background: var(--status-bg, var(--accent-soft)); border-radius: 6px; padding: 10px; }
+    summary { cursor: pointer; font-weight: 650; }
+    dt { font-weight: 650; }
+    dd { margin: 0 0 8px; }
+    .badge { color: var(--status-text, var(--accent)); background: var(--status-bg, var(--accent-soft)); border-radius: 999px; padding: 2px 8px; font-size: .8rem; }
+    .quiz-needs-review { background: #fff9e9; border-color: #dcb565; box-shadow: inset 3px 0 #dcb565; }
+    .quiz-needs-review > summary > .badge { color: #674800; background: #fff0c2; margin-inline-start: 4px; white-space: nowrap; }
+    .claim { border-inline-start: 4px solid var(--status-edge, var(--border)); }
+    .supported { --status-text: #16603c; --status-bg: #e5f7ed; --status-edge: #32966b; }
+    .partially-supported { --status-text: #674800; --status-bg: #fff3c7; --status-edge: #bb8517; }
+    .unsupported { --status-text: #843818; --status-bg: #ffeadb; --status-edge: #cc622e; }
+    .contradicted { --status-text: #982b41; --status-bg: #fde7ed; --status-edge: #c84059; }
+    code, blockquote, .excerpt { overflow-wrap: anywhere; }
+    summary, blockquote, .excerpt { white-space: pre-wrap; }
+    blockquote { border-left: 3px solid var(--border); margin: 6px 0; padding-left: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Quiz Evidence Report</h1>
+    <nav aria-label="리포트 탐색">
+      <a id="latest-link" href="#latest">최신 실행</a>
+      <a id="list-link" href="#runs">실행 목록</a>
+    </nav>
+  </header>
+  <main id="report"></main>
+  <noscript>리포트를 보려면 JavaScript를 켜야 합니다.</noscript>
+  <script id="report-data" type="application/json">__QUIZ_EVIDENCE_DATA__</script>
+  <script>
+    const data = JSON.parse(document.getElementById("report-data").textContent)
+    const report = document.getElementById("report")
+    const latestLink = document.getElementById("latest-link")
+    const listLink = document.getElementById("list-link")
+    const runsById = new Map(data.runs.map((entry) => [entry.run.id, entry]))
+    // 없는 최신 실행을 가리키는 오래된 인덱스도 목록에서 읽을 수 있는 결과를 보여준다.
+    const latest = runsById.get(data.latestRunId) ?? data.runs[0]
+
+    function element(tag, text, className) {
+      const node = document.createElement(tag)
+      if (text !== undefined) node.textContent = String(text)
+      if (className) node.className = className
+      return node
+    }
+
+    function details(title, open = false) {
+      const group = element("details")
+      group.open = open
+      group.append(element("summary", title))
+      return group
+    }
+
+    function labelled(label, value) {
+      const line = element("p", undefined, "excerpt")
+      line.append(element("strong", label), String(value))
+      return line
+    }
+
+    function percent(value) {
+      return value === null ? "N/A" : `${(value * 100).toFixed(1)}%`
+    }
+
+    function renderClaim(claim, run) {
+      const group = details()
+      group.className = `claim ${claim.status}`
+      group.firstElementChild.append(element("span", claim.status, "badge"), ` ${claim.text}`)
+
+      const facts = element("dl")
+      const finding = element("dd")
+      finding.append(element("code", claim.id), ` · ${run.findingStates[claim.id] ?? "not-a-finding"}`)
+      const author = Object.hasOwn(data.decisions, claim.id) ? data.decisions[claim.id] : undefined
+      const authorLabel = [author?.decision ?? "pending", author?.resolved ? "resolved" : "", author?.note]
+        .filter(Boolean).join(" · ")
+      facts.append(element("dt", "Finding"), finding)
+      if (claim.reason) {
+        facts.append(element("dt", "AI reason"), element("dd", claim.reason, "excerpt"))
+      }
+      facts.append(element("dt", "Author"), element("dd", authorLabel, "excerpt"))
+
+      const evidence = element("ul")
+      if (claim.evidence.length === 0) evidence.append(element("li", "근거 없음"))
+      for (const item of claim.evidence) {
+        const line = element("li")
+        line.append(element("code", `${item.file}:${item.line}`))
+        if (item.heading) line.append(` · ${item.heading}`)
+        line.append(element("blockquote", item.quote))
+        evidence.append(line)
+      }
+      group.append(facts, evidence)
+      return group
+    }
+
+    function renderRun({ run, quizMetrics }) {
+      const info = element("section", undefined, "card")
+      const { acceptanceRate, rejectionRate, resolutionRate } = data.decisionMetrics
+      const hasSupportedCount = typeof run.metrics.supported === "number"
+      const metrics = element("div", undefined, "metrics")
+      const values = [
+        ["Quizzes requiring review", `${quizMetrics.requiringReview} / ${quizMetrics.total}`],
+        ["Findings", run.metrics.partiallySupported + run.metrics.unsupported + run.metrics.contradicted],
+        ...(hasSupportedCount ? [["Supported", run.metrics.supported, "supported"]] : []),
+        ["Partial", run.metrics.partiallySupported, "partially-supported"],
+        ["Unsupported", run.metrics.unsupported, "unsupported"],
+        ["Contradicted", run.metrics.contradicted, "contradicted"],
+        ["Acceptance", percent(acceptanceRate)],
+        ["Rejection", percent(rejectionRate)],
+        ["Resolution", percent(resolutionRate)],
+      ]
+      for (const [name, value, status] of values) {
+        const metric = element("div", undefined, status ? `metric ${status}` : "metric")
+        metric.append(element("strong", name), element("br"), String(value))
+        metrics.append(metric)
+      }
+      info.append(
+        element("h2", run.id),
+        element("p", `${run.createdAt} · ${run.provider} / ${run.model}`, "meta"),
+        metrics,
+      )
+      report.append(info)
+
+      for (const scene of run.analyses) {
+        const group = details(scene.sceneId, true)
+        for (const quiz of scene.quizzes) {
+          const question = details(`Quiz ${quiz.index + 1}: ${quiz.question}`)
+          const findingCount = quiz.claims.filter((claim) => claim.status !== "supported").length
+          if (findingCount > 0) {
+            question.classList.add("quiz-needs-review")
+            question.firstElementChild.append(" ", element("span", `검토 ${findingCount}건`, "badge"))
+          }
+          const source = element("p")
+          source.append(
+            element("strong", "Source: "),
+            element("code", `${quiz.file}:${quiz.questionLine}`),
+            ` · answer line ${quiz.answerLine}`,
+          )
+          question.append(source, labelled("Answer: ", quiz.answer))
+          if (quiz.claims.length === 0) question.append(element("p", "보고된 문제 없음", "meta"))
+          for (const claim of quiz.claims) question.append(renderClaim(claim, run))
+          group.append(question)
+        }
+        report.append(group)
+      }
+
+      const candidates = element("ul")
+      for (const [id, state] of Object.entries(run.findingStates)) {
+        if (state !== "resolutionCandidate") continue
+        const item = element("li")
+        item.append(element("code", id))
+        candidates.append(item)
+      }
+      if (candidates.children.length) {
+        const section = element("section", undefined, "card")
+        section.append(element("h2", "Resolution candidates"), candidates)
+        report.append(section)
+      }
+    }
+
+    function renderList() {
+      const section = element("section", undefined, "card")
+      const list = element("ol", undefined, "runs")
+      for (const { run, quizMetrics } of data.runs) {
+        const item = element("li")
+        const label = run === latest?.run ? `${run.id} (최신)` : run.id
+        const link = element("a", label)
+        link.href = `#run=${encodeURIComponent(run.id)}`
+        item.append(
+          link,
+          element("div", `${run.createdAt} · ${run.provider} / ${run.model} · 검토 ${quizMetrics.requiringReview}/${quizMetrics.total}`, "meta"),
+          element("div", run.scope.sceneIds.join(", "), "meta"),
+        )
+        list.append(item)
+      }
+      section.append(element("h2", "실행 목록"), list)
+      report.append(section)
+    }
+
+    function render() {
+      report.replaceChildren()
+      const hash = location.hash.slice(1)
+      const runId = new URLSearchParams(hash).get("run")
+      const showingList = hash === "runs"
+      const entry = runId === null ? latest : runsById.get(runId)
+      latestLink.removeAttribute("aria-current")
+      listLink.removeAttribute("aria-current")
+      if (showingList) listLink.setAttribute("aria-current", "page")
+      else if (entry === latest) latestLink.setAttribute("aria-current", "page")
+
+      if (data.runs.length === 0) report.append(element("p", "아직 저장된 검사 결과가 없습니다.", "card"))
+      else if (showingList) renderList()
+      else if (entry) renderRun(entry)
+      else report.append(element("p", "해당 실행을 찾을 수 없습니다. 실행 목록에서 다시 선택하세요.", "card"))
+      window.scrollTo(0, 0)
+    }
+
+    window.addEventListener("hashchange", render)
+    render()
+  </script>
+</body>
+</html>

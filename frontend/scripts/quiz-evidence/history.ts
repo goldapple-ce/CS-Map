@@ -26,7 +26,7 @@ export function reportPaths(repositoryRoot: string) {
     runs: path.join(directory, "runs"),
     index: path.join(directory, "index.json"),
     decisions: path.join(directory, "decisions.json"),
-    latestHtml: path.join(directory, "latest.html"),
+    reportHtml: path.join(directory, "report.html"),
   }
 }
 
@@ -54,15 +54,9 @@ async function atomicJson(filePath: string, value: unknown) {
   await rename(temporary, filePath)
 }
 
-/**
- * 보고서 저장소를 초기화하고 기존 분석 및 검토 이력을 불러온다.
- * 이력 파일이 존재하지 않으면 초기 데이터로 생성한다.
- */
-export async function initializeReportStore(repositoryRoot: string) {
+/** 보고서 조회는 기존 이력 파일을 수정하지 않는다. */
+export async function readReportStore(repositoryRoot: string) {
   const paths = reportPaths(repositoryRoot)
-
-  // 분석 결과 저장 디렉터리 생성
-  await mkdir(paths.runs, { recursive: true })
 
   // 전체 분석 이력 및 Scene별 최신 실행 정보 조회
   const index = await readJson<ReportIndex>(paths.index, {
@@ -77,6 +71,14 @@ export async function initializeReportStore(repositoryRoot: string) {
     findings: {},
   })
 
+  return { paths, index, decisions }
+}
+
+/** 분석과 검토에 필요한 이력 저장소를 준비한다. */
+export async function initializeReportStore(repositoryRoot: string) {
+  const { paths, index, decisions } = await readReportStore(repositoryRoot)
+  await mkdir(paths.runs, { recursive: true })
+
   // 분석 이력 및 검토 이력 파일 저장
   await atomicJson(paths.index, index)
   await atomicJson(paths.decisions, decisions)
@@ -89,6 +91,9 @@ export async function initializeReportStore(repositoryRoot: string) {
  * 해당 실행 결과가 존재하지 않으면 undefined를 반환한다.
  */
 export async function readRun(paths: ReportPaths, runId: string) {
+  if (!/^[A-Za-z0-9_-]+$/u.test(runId)) {
+    throw new Error(`Invalid Run ID: ${runId}`)
+  }
   return readJson<QuizEvidenceRun | undefined>(
     path.join(paths.runs, `${runId}.json`),
     undefined
@@ -175,27 +180,19 @@ export async function commitSha(repositoryRoot: string) {
   }
 }
 
-/**
- * 분석 결과와 보고서를 파일로 저장하고 분석 이력을 갱신한다.
- * 개별 실행 결과는 보존하며 최신 실행 정보와 HTML 보고서를 갱신한다.
- */
+/** 분석 결과 JSON을 새 파일로 저장하고 실행 인덱스를 갱신한다. */
 export async function persistRun(
   paths: ReportPaths,
   index: ReportIndex,
-  run: QuizEvidenceRun,
-  markdown: string,
-  html: string
+  run: QuizEvidenceRun
 ) {
-  // 실행 식별자를 기준으로 분석 결과 및 Markdown 보고서 경로 생성
   const jsonPath = path.join(paths.runs, `${run.id}.json`)
-  const markdownPath = path.join(paths.runs, `${run.id}.md`)
 
   // 기존 실행 결과를 덮어쓰지 않도록 wx 옵션으로 저장
   await writeFile(jsonPath, `${JSON.stringify(run, null, 2)}\n`, {
     encoding: "utf8",
     flag: "wx",
   })
-  await writeFile(markdownPath, markdown, { encoding: "utf8", flag: "wx" })
 
   // 분석 대상 Scene별 최신 실행 식별자 갱신
   for (const sceneId of run.scope.sceneIds)
@@ -216,11 +213,7 @@ export async function persistRun(
   // 갱신된 분석 이력 저장
   await atomicJson(paths.index, index)
 
-  // 최신 HTML 보고서 갱신
-  await writeFile(paths.latestHtml, html, "utf8")
-
-  // 저장된 분석 결과 및 보고서 경로 반환
-  return { jsonPath, markdownPath, htmlPath: paths.latestHtml }
+  return { jsonPath }
 }
 
 /**

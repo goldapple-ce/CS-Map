@@ -1,7 +1,6 @@
 import { z } from "zod"
 
-export const claimStatusSchema = z.enum([
-  "supported",
+export const findingStatusSchema = z.enum([
   "partially-supported",
   "unsupported",
   "contradicted",
@@ -21,29 +20,22 @@ const evidenceReferenceSchema = z
   })
   .strict()
 
-const providerClaimSchema = z
+const providerFindingSchema = z
   .object({
-    sourceStart: z.number().int(),
-    sourceEnd: z.number().int(),
+    quizIndex: z.number().int().min(0),
     text: z.string().min(1),
-    status: claimStatusSchema,
+    status: findingStatusSchema,
     reason: z.string().min(1),
     evidence: z.array(evidenceReferenceSchema),
   })
   .strict()
 
-const providerQuizSchema = z
-  .object({
-    quizIndex: z.number().int().min(0),
-    claims: z.array(providerClaimSchema).min(1),
-  })
-  .strict()
-
 export const providerAnalysisSchema = z
-  .object({ quizzes: z.array(providerQuizSchema) })
+  .object({ findings: z.array(providerFindingSchema) })
   .strict()
 
-export type ClaimStatus = z.infer<typeof claimStatusSchema>
+// 저장된 Run과 평가 Fixture는 이전의 supported 판정도 읽을 수 있다.
+export type ClaimStatus = "supported" | z.infer<typeof findingStatusSchema>
 export type ProviderAnalysis = z.infer<typeof providerAnalysisSchema>
 export type AuthorDecision = z.infer<typeof authorDecisionSchema>
 
@@ -83,7 +75,7 @@ export type ValidatedClaim = {
   sourceEnd: number
   text: string
   status: ClaimStatus
-  reason: string
+  reason?: string
   evidence: ValidatedEvidence[]
 }
 
@@ -137,7 +129,7 @@ export type RunMetrics = {
   totalQuizzes: number
   quizzesWithFindings: number
   totalClaims: number
-  supported: number
+  supported?: number
   partiallySupported: number
   unsupported: number
   contradicted: number

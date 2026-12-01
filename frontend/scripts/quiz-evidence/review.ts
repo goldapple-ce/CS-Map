@@ -3,28 +3,26 @@ import path from "node:path"
 import { authorDecisionSchema } from "./contracts.ts"
 import { argumentValues, requiredArgument } from "./cli.ts"
 import {
-  initializeReportStore,
   issueFindingIds,
+  readReportStore,
   readRun,
   reviewFinding,
   writeDecisions,
 } from "./history.ts"
-import { htmlReport } from "./report.ts"
-import { writeFile } from "node:fs/promises"
 
 /**
  * AI가 발견한 문제에 대한 검토 결과 및 해결 상태를 관리한다.
- * CLI 인자를 검증하고 대상 발견 사항을 조회한 뒤, 검토 이력을 저장하고 최신 HTML 보고서를 갱신한다.
+ * CLI 인자를 검증하고 대상 발견 사항을 조회한 뒤, 검토 이력을 저장한다.
  */
 async function main() {
   // CLI 인자 파싱 및 검토 대상 발견 사항의 식별자 조회
   const args = argumentValues(process.argv.slice(2))
   const findingId = requiredArgument(args, "finding")
 
-  // 저장소 루트 경로 설정 및 보고서 저장소 초기화
+  // 저장소 루트 경로 설정 및 기존 이력 조회
   const repositoryRoot = path.resolve(process.cwd(), "..")
   const { paths, index, decisions } =
-    await initializeReportStore(repositoryRoot)
+    await readReportStore(repositoryRoot)
 
   // 해결 상태 변경 요청 검증
   // resolution 인자는 resolved 값만 허용
@@ -86,13 +84,6 @@ async function main() {
 
   // 변경된 검토 및 해결 이력을 JSON 파일에 저장
   await writeDecisions(paths, decisions)
-
-  // 최신 분석 결과에 변경된 검토 이력을 반영하여 HTML 보고서 갱신
-  if (index.latestRunId) {
-    const latest = await readRun(paths, index.latestRunId)
-    if (latest)
-      await writeFile(paths.latestHtml, htmlReport(latest, decisions), "utf8")
-  }
 
   // 변경된 검토 상태와 해결 여부를 터미널에 출력
   process.stdout.write(

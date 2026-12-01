@@ -27,25 +27,19 @@ const source: SceneEvidencePackage = {
 
 function analysis(overrides: Record<string, unknown> = {}) {
   return {
-    quizzes: [
+    findings: [
       {
         quizIndex: 0,
-        claims: [
+        text: "Alpha",
+        status: "partially-supported",
+        reason: "설명은 일부 근거만 제공합니다.",
+        evidence: [
           {
-            sourceStart: 0,
-            sourceEnd: 5,
-            text: "Alpha",
-            status: "supported",
-            reason: "present",
-            evidence: [
-              {
-                file: "content/scenes/sample/topic.ko.md",
-                quote: "Alpha evidence",
-              },
-            ],
-            ...overrides,
+            file: "content/scenes/sample/topic.ko.md",
+            quote: "Alpha evidence",
           },
         ],
+        ...overrides,
       },
     ],
   }
@@ -60,47 +54,29 @@ describe("AI output business validation", () => {
     })
   })
 
-  it("잘못된 Span의 Claim 원문이 Answer에 한 번만 있으면 정확한 위치로 보정한다", () => {
-    const exact = validateAnalysis(source, analysis(), 0, {}).quizzes[0]
-      .claims[0]
-
-    for (const [sourceStart, sourceEnd] of [
-      [50, 60],
-      [0, 9_999],
-      [-1, 5],
-      [5, 0],
-      [0, 0],
-      [1, 5],
-    ]) {
-      const corrected = validateAnalysis(
-        source,
-        analysis({ sourceStart, sourceEnd }),
-        0,
-        {}
-      ).quizzes[0].claims[0]
-
-      expect(corrected).toMatchObject({ sourceStart: 0, sourceEnd: 5 })
-      expect(corrected.id).toBe(exact.id)
+  it("Answer 전체를 분할하지 않고 보고된 구간의 정확한 위치를 계산한다", () => {
+    const contextualSource: SceneEvidencePackage = {
+      ...source,
+      quizzes: [{ ...source.quizzes[0], answer: "Before Alpha after" }],
     }
+    const { claims } = validateAnalysis(contextualSource, analysis(), 0, {})
+      .quizzes[0]
+    expect(claims).toHaveLength(1)
+    expect(claims[0]).toMatchObject({ sourceStart: 7, sourceEnd: 12 })
   })
 
-  it("Claim 원문이 Answer에 여러 번 있으면 잘못된 Span을 임의 보정하지 않는다", () => {
+  it("보고된 구간이 Answer에 여러 번 있으면 위치를 임의로 선택하지 않는다", () => {
     const duplicateSource: SceneEvidencePackage = {
       ...source,
       quizzes: [{ ...source.quizzes[0], answer: "Alpha Alpha" }],
     }
 
     expect(() =>
-      validateAnalysis(
-        duplicateSource,
-        analysis({ sourceStart: 1, sourceEnd: 6 }),
-        0,
-        {}
-      )
+      validateAnalysis(duplicateSource, analysis(), 0, {})
     ).toThrow("does not uniquely match")
   })
 
-  it("Claim 원문이 Answer에 없으면 사용자 기준 Quiz 번호로 거부한다", () => {
+  it("보고된 구간이 Answer에 없으면 사용자 기준 Quiz 번호로 거부한다", () => {
     expect(() =>
       validateAnalysis(source, analysis({ text: "Beta" }), 0, {})
     ).toThrow("Quiz 1")

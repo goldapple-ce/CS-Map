@@ -59,6 +59,8 @@ npm run quiz:inspect -- --scene https
 
 검사 전에 Content Build가 생성 파일을 갱신한다. 검사 단계는 공통 Repository와 검사 전용 생성물 `shared/content/generated/quiz-evidence.json`만 사용하며, 원본 폴더나 YAML·Markdown은 다시 읽지 않는다. 리포트의 원본 파일명·줄 번호와 미게시 Scene 검사에 필요한 정보도 빌드 때 생성한다.
 
+AI는 Answer 전체를 분할하지 않고 근거가 부족하거나 모순되는 구간만 보고한다. 보고된 문제가 없다는 결과는 모든 근거가 검증됐다는 뜻은 아니다.
+
 전체 Scene은 비용이 발생할 수 있으므로 명시적으로 실행한다.
 
 ```sh
@@ -71,7 +73,13 @@ Network와 Key 없이 Source·검증·Report 흐름만 확인할 때는 결정�
 npm run quiz:inspect -- --scene https --provider exact-match
 ```
 
-결과는 저장소 루트 `reports/quiz-evidence`에 JSON·Markdown 이력과 `latest.html`로 남는다. Report의 Finding ID를 사용해 작성자 판단과 해결을 따로 기록한다.
+검사 결과는 저장소 루트 `reports/quiz-evidence`에 JSON 이력으로 남는다. 보고서를 보려면 아래 명령을 실행하고 출력된 `report.html`을 브라우저에서 연다. 최신 실행이 먼저 열리고, 실행 목록에서 이전 결과를 볼 수 있다. 새 검사나 작성자 판단을 반영하려면 보고서 명령을 다시 실행한다.
+
+```sh
+npm run quiz:report
+```
+
+Report의 Finding ID로 작성자 판단과 해결을 따로 기록한다.
 
 ```sh
 npm run quiz:review -- --finding <id> --decision accepted --note "설명 보강 필요"

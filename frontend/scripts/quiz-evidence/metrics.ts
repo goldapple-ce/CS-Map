@@ -23,19 +23,19 @@ function addUsage(left: ProviderUsage, right: ProviderUsage): ProviderUsage {
 
 /**
  * 전체 Scene의 분석 결과를 기반으로 실행 지표를 계산한다.
- * 검토가 필요한 Quiz 수, 주장별 판정 수, 누적 분석 시간 및 토큰 사용량을 반환한다.
+ * 검토가 필요한 Quiz 수, Finding 상태별 건수, 누적 시간 및 토큰 사용량을 반환한다.
  */
 export function calculateRunMetrics(
   analyses: readonly SceneAnalysis[]
 ): RunMetrics {
   const quizzes = analyses.flatMap((scene) => scene.quizzes)
 
-  // 전체 Scene에 포함된 퀴즈의 주장 목록을 하나의 배열로 구성
-  const claims = quizzes.flatMap((quiz) => quiz.claims)
+  const findings = quizzes
+    .flatMap((quiz) => quiz.claims)
+    .filter((claim) => claim.status !== "supported")
 
-  // 지정된 판정 상태에 해당하는 주장 수 계산
   const count = (status: string) =>
-    claims.filter((claim) => claim.status === status).length
+    findings.filter((finding) => finding.status === status).length
 
   return {
     // 전체 퀴즈와 하나 이상의 Finding이 있어 검토가 필요한 퀴즈 수
@@ -44,11 +44,8 @@ export function calculateRunMetrics(
       quiz.claims.some((claim) => claim.status !== "supported")
     ).length,
 
-    // 전체 주장 수
-    totalClaims: claims.length,
-
-    // 근거가 충분한 주장 수
-    supported: count("supported"),
+    // 기존 Run JSON 필드명은 유지하되 새 실행에서는 Finding만 센다.
+    totalClaims: findings.length,
 
     // 근거가 부분적으로 충족된 주장 수
     partiallySupported: count("partially-supported"),

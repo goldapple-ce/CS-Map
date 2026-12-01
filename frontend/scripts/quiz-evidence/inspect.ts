@@ -18,7 +18,7 @@ import {
   OpenAiAnalysisProvider,
   PROMPT_VERSION,
 } from "./provider.ts"
-import { htmlReport, markdownReport, terminalSummary } from "./report.ts"
+import { terminalSummary } from "./report.ts"
 import { collectSceneEvidence, loadQuizEvidenceIndex } from "./source.ts"
 import { validateAnalysis } from "./validation.ts"
 
@@ -100,7 +100,9 @@ async function main() {
   const sceneIds =
     typeof scene === "string"
       ? [scene]
-      : Object.keys(evidenceIndex).filter((id) => evidenceIndex[id] !== null).sort()
+      : Object.keys(evidenceIndex)
+          .filter((id) => evidenceIndex[id] !== null)
+          .sort()
 
   // CLI 인자, 환경 변수, 기본값 순으로 분석 Provider 결정
   const providerName =
@@ -120,7 +122,6 @@ async function main() {
       sceneId,
       contentRepository.findSceneContent(sceneId)
     )
-    console.log(evidence)
     const result = await provider.analyze(evidence)
 
     // 실제 분석에 사용된 Provider 및 모델 정보 기록
@@ -163,14 +164,7 @@ async function main() {
   // 이전 분석 결과 및 판단 이력을 기반으로 현재 발견 사항의 상태 결정
   run.findingStates = await compareWithPrevious(paths, index, run, decisions)
 
-  // 분석 결과와 Markdown, HTML 보고서 생성 및 저장
-  const stored = await persistRun(
-    paths,
-    index,
-    run,
-    markdownReport(run, decisions),
-    htmlReport(run, decisions)
-  )
+  const stored = await persistRun(paths, index, run)
 
   // 최종 분석 결과 요약을 터미널에 출력
   process.stdout.write(`${terminalSummary(run, stored)}\n`)

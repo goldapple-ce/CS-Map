@@ -21,10 +21,7 @@ import {
   calculateDecisionMetrics,
   calculateRunMetrics,
 } from "../../../scripts/quiz-evidence/metrics.ts"
-import {
-  htmlReport,
-  markdownReport,
-} from "../../../scripts/quiz-evidence/report.ts"
+import { renderReportViewer } from "../../../scripts/quiz-evidence/report.ts"
 
 const temporaryDirectories: string[] = []
 
@@ -97,12 +94,14 @@ function run(
 
 describe("Quiz evidence operations", () => {
   it("검토할 Quiz 수와 작성자 비율을 정의대로 계산한다", () => {
-    expect(calculateRunMetrics(run().analyses)).toMatchObject({
+    const metrics = calculateRunMetrics(run().analyses)
+    expect(metrics).toMatchObject({
       totalQuizzes: 1,
       quizzesWithFindings: 1,
       totalClaims: 1,
-      supported: 0,
+      unsupported: 1,
     })
+    expect(metrics).not.toHaveProperty("supported")
     const decisions: DecisionsFile = {
       version: 1,
       findings: {
@@ -164,7 +163,7 @@ describe("Quiz evidence operations", () => {
     const { paths, index, decisions } =
       await initializeReportStore(repositoryRoot)
     const previous = run()
-    await persistRun(paths, index, previous, "previous", "<p>previous</p>")
+    await persistRun(paths, index, previous)
     decisions.findings["finding-1"] = { decision: "accepted", resolved: false }
     const current = run("run-2", "supported")
 
@@ -175,16 +174,17 @@ describe("Quiz evidence operations", () => {
     )
   })
 
-  it("Markdown와 HTML에 Claim, 근거, 작성자 상태를 포함한다", () => {
+  it("HTML 뷰어 데이터에 Claim, 근거, 작성자 상태를 포함한다", async () => {
     const decisions: DecisionsFile = {
       version: 1,
       findings: {
         "finding-1": { decision: "accepted", resolved: false },
       },
     }
-    expect(markdownReport(run(), decisions)).toContain("content/topic.md:2")
-    const html = htmlReport(run(), decisions)
+    const previous = run()
+    const html = await renderReportViewer([previous], previous.id, decisions)
     expect(html).toContain("Quiz Evidence Report")
+    expect(html).toContain('"file":"content/topic.md","quote":"Evidence","line":2')
     expect(html).toContain("accepted")
     expect(html).toContain("unsupported")
   })

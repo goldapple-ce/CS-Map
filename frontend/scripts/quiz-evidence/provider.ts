@@ -1,102 +1,36 @@
-import type {
-  AnalysisProvider,
-  ProviderAnalysis,
-  ProviderResult,
-  SceneEvidencePackage,
+import { z } from "zod"
+
+import {
+  providerAnalysisSchema,
+  type AnalysisProvider,
+  type ProviderAnalysis,
+  type ProviderResult,
+  type SceneEvidencePackage,
 } from "./contracts.ts"
 
 // 분석 프롬프트의 변경 이력을 관리하기 위한 버전
-export const PROMPT_VERSION = "quiz-evidence-v5"
+export const PROMPT_VERSION = "quiz-evidence-v8"
 
-/**
- * OpenAI 분석 결과의 응답 구조를 정의하는 JSON Schema.
- * 퀴즈별 주장, 근거 및 판정 결과의 형식을 제한한다.
- */
-const analysisJsonSchema = {
-  type: "object",
-  additionalProperties: false,
-  required: ["quizzes"],
-  properties: {
-    quizzes: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["quizIndex", "claims"],
-        properties: {
-          quizIndex: { type: "integer" },
-          claims: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              required: [
-                "sourceStart",
-                "sourceEnd",
-                "text",
-                "status",
-                "reason",
-                "evidence",
-              ],
-              properties: {
-                sourceStart: { type: "integer" },
-                sourceEnd: { type: "integer" },
-                text: { type: "string" },
-                status: {
-                  type: "string",
-                  enum: [
-                    "supported",
-                    "partially-supported",
-                    "unsupported",
-                    "contradicted",
-                  ],
-                },
-                reason: { type: "string" },
-                evidence: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    additionalProperties: false,
-                    required: ["file", "quote"],
-                    properties: {
-                      file: { type: "string" },
-                      quote: { type: "string" },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
+// API에는 공통 계약의 응답 구조만 전달하고 길이·범위는 코드에서 검사한다.
+const analysisJsonSchema = z.toJSONSchema(providerAnalysisSchema, {
+  target: "openapi-3.0",
+  override: ({ jsonSchema }) => {
+    delete jsonSchema.minLength
+    delete jsonSchema.minimum
+    delete jsonSchema.maximum
   },
-} as const
+})
 
-/**
- * Scene의 퀴즈와 근거 문서를 기반으로 분석 프롬프트를 생성한다.
- * 주장 분리 기준, 근거 인용 규칙, 판정 기준 및 응답 형식을 명시한다.
- */
+/** 입력의 퀴즈와 설명을 대조할 기준을 전달한다. */
 function prompt(input: SceneEvidencePackage) {
   return [
-    "You audit whether Korean quiz answers are supported by the supplied current-Scene evidence.",
-    "A claim is one contiguous Answer span that expresses one coherent educational conclusion.",
-    "Split claims only when separate core conclusions can be independently supported or contradicted by different evidence. Do not split merely at every grammatical clause.",
-    "Keep a cause and its result together when their relationship is the educational conclusion. Do not create a separate claim for a non-core modifier or example.",
-    "The text field must equal answer.slice(sourceStart, sourceEnd) exactly.",
-    "Use only supplied evidence files. Evidence quote must be an exact substring of that file.",
-    "supported means the core educational conclusion is directly stated or is a conclusion, including a comparison or causal result, that the target beginner audience can naturally derive by combining the relationships and context in the supplied current-Scene evidence, even when the conclusion is not explicitly worded.",
-    "Do not create a finding only because an incidental modifier, example, or wording difference is not explicitly stated when its absence does not change the core educational conclusion.",
-    "Before assigning a status, check every material qualifier inside the claim separately: causes, conditions, scope, exceptions, comparisons, degrees such as size, speed, frequency, or cost, and guarantees or absolutes.",
-    "If the core conclusion is supported but any material qualifier lacks support, do not mark the claim supported; mark it partially-supported. Core support must not hide an unsupported material qualifier.",
-    "For example, if a claim says that X is large and contains many live objects, evidence for the live objects alone makes the claim partially-supported. If a claim says request delay or timeout, a natural inference for delay alone still makes the claim partially-supported when timeout lacks support.",
-    "partially-supported means the core conclusion has support but one material cause, condition, scope, exception, comparison, or degree needed to answer the Question accurately is missing.",
-    "A performance-cost magnitude or another qualifier that changes the Answer's taught tradeoff is material, not incidental, even when the Question does not explicitly ask for that qualifier.",
-    "Claims about guarantees, bounds, numeric or performance magnitudes, and absolutes such as always or never require evidence or a concrete example that establishes that qualifier itself.",
-    "Do not infer that a value is not guaranteed merely because the evidence calls it a target or goal.",
-    "unsupported means the claim depends on a separate technical fact that the current-Scene evidence neither establishes nor naturally implies, or otherwise lacks current-Scene support; contradicted means incompatible evidence.",
-    "Do not judge whether the claim is globally true. Judge support inside this Scene only.",
-    "Analyze every quiz exactly once and return JSON matching the schema.",
+    "documents만 근거로 quizzes의 모든 answer가 실제로 주장하는 사실을 확인하세요. 설명에 직접 나오거나 자연스럽게 도출되는 주장은 근거가 있는 것으로 보세요.",
+    "설명에 있는 추가 내용이 답변에 없다는 이유만으로 문제를 보고하지 마세요. 단, 생략 때문에 답변이 실제로 더 강하거나 넓은 주장을 하면 그 주장에 근거가 있는지 확인하세요.",
+    "핵심 결론은 뒷받침되지만 답변이 밝히거나 함축하는 중요한 원인·조건·비교·수치·보장에 근거가 없으면 partially-supported, 주장에 근거가 없으면 unsupported, 설명과 직접 충돌하면 contradicted로 판정하세요. ‘목표’라는 표현만으로 보장 여부를 단정하지 마세요.",
+    "정답 전체를 나누지 말고 중요한 문제가 있는 구간만 findings에 한 번씩 넣으세요. 보고할 문제가 없으면 빈 배열을 반환하세요.",
+    "quizIndex에는 해당 퀴즈의 index를 넣으세요. text에는 answer에서 문제를 특정할 수 있는 연속된 구간을 그대로 복사하세요. 같은 구간이 반복되면 한 곳만 일치하도록 앞뒤 문구를 포함하세요.",
+    "evidence의 file은 입력에 있는 문서, quote는 그 문서의 원문을 사용하세요. partially-supported와 contradicted는 근거를 한 건 이상 인용하고, unsupported는 근거가 없으면 빈 배열을 반환하세요.",
+    "reason에는 어떤 근거가 부족하거나 무엇이 설명과 충돌하는지 한 문장으로 쓰세요.",
     JSON.stringify(input),
   ].join("\n\n")
 }
@@ -158,7 +92,7 @@ export class OpenAiAnalysisProvider implements AnalysisProvider {
         text: {
           format: {
             type: "json_schema",
-            name: "quiz_evidence_analysis",
+            name: "quiz_evidence_findings",
             strict: true,
             schema: analysisJsonSchema,
           },
@@ -207,33 +141,24 @@ export class OpenAiAnalysisProvider implements AnalysisProvider {
 export class ExactMatchProvider implements AnalysisProvider {
   async analyze(input: SceneEvidencePackage): Promise<ProviderResult> {
     const started = performance.now()
-    const quizzes: ProviderAnalysis["quizzes"] = input.quizzes.map((quiz) => {
-      const evidence = input.documents.flatMap((document) =>
-        document.content.includes(quiz.answer)
-          ? [{ file: document.file, quote: quiz.answer }]
-          : []
+    const findings: ProviderAnalysis["findings"] = input.quizzes
+      .filter(
+        (quiz) =>
+          !input.documents.some((document) =>
+            document.content.includes(quiz.answer)
+          )
       )
-      return {
+      .map((quiz) => ({
         quizIndex: quiz.index,
-        claims: [
-          {
-            sourceStart: 0,
-            sourceEnd: quiz.answer.length,
-            text: quiz.answer,
-            status: evidence.length > 0 ? "supported" : "unsupported",
-            reason:
-              evidence.length > 0
-                ? "The complete answer appears verbatim in current Scene evidence."
-                : "The complete answer does not appear verbatim in current Scene evidence.",
-            evidence,
-          },
-        ],
-      }
-    })
+        text: quiz.answer,
+        status: "unsupported",
+        reason: "제공된 설명에 답변 전체와 그대로 일치하는 구간이 없습니다.",
+        evidence: [],
+      }))
     return {
-      analysis: { quizzes },
+      analysis: { findings },
       provider: "exact-match",
-      model: "deterministic-v1",
+      model: "deterministic-v2",
       latencyMs: Math.round(performance.now() - started),
       usage: {},
     }

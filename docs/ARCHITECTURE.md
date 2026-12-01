@@ -308,16 +308,17 @@ Scene별 생성 데이터 + 생성된 출처 정보
   → Provider Adapter
   → Schema + Source-span/quote Validator
   → immutable Run JSON
-  → Markdown / latest HTML / Review Decision / Evaluation
+  → 로컬 HTML 뷰어 / 작성자 검토 / 평가
 ```
 
 - `npm run quiz:inspect`는 먼저 Content Build를 실행한다. 작성 디렉터리 탐색과 YAML·Markdown 읽기는 이 빌드에서만 한다. 검사 단계는 공통 Content Repository와 `shared/content/generated/quiz-evidence.json`에서 입력을 조립한다.
 - Content Build는 근거 파일명과 질문·답변의 원본 줄 번호를 검사 전용 생성물에 남긴다. 이미지 URL 변환이 있었던 Markdown의 원문과 미게시 Scene 검사에 필요한 데이터도 이 생성물에 담는다. 브라우저는 검사 전용 생성물을 가져오지 않는다.
 - `--all`의 대상은 검사 전용 생성물에서 찾는다. 각 분석 Package에는 지정한 Scene의 Quiz와 설명만 포함한다. 원본 경로는 리포트에 표시할 문자열이고 검사 단계에서 파일을 여는 데 사용하지 않는다.
 - Provider 경계는 `AnalysisProvider`로 분리한다. OpenAI Adapter는 Responses API Structured Outputs와 `store: false`를 사용해 작성 콘텐츠가 API 응답 저장 대상으로 남지 않게 하며, 결정적 Exact-match Provider는 Network 없이 계약·Report 흐름을 확인한다.
-- JSON Schema 준수는 Provider 출력 형태만 보장한다. Validator가 Quiz 누락·중복, Answer Claim Source Span, 허용 파일과 Exact Quote를 확인하고 Line·Heading을 원문에서 다시 계산한다.
-- Finding ID는 Scene, Question, Claim 상태와 Answer Span·원문 Fingerprint로 만들며 AI의 Reason 표현에는 의존하지 않는다.
-- `reports/quiz-evidence/runs`의 JSON이 Source of Truth다. 실행별 Markdown은 compact summary이고 `latest.html`은 최신 JSON과 `decisions.json`에서 재생성한다. 전체 Source, Prompt, Secret과 Binary는 저장하지 않는다.
+- Provider는 전체 Quiz를 읽되 발견한 문제만 `findings`로 반환한다. Finding은 Quiz 번호, 실제 Answer의 연속된 구간, 판정 상태, 한 문장의 판정 이유와 인용 근거를 담는다. 문제 없는 구간은 분리하거나 저장할 필요가 없다.
+- Validator는 알려진 Quiz인지와 같은 문제 구간이 중복되지 않았는지 확인한다. Answer 내 위치는 AI에게 받지 않고 인용된 문자열을 원본에서 찾아 계산하며, 허용된 근거 파일과 인용문을 확인해 Line·Heading을 산출한다. 이전 Run은 기존 Claim 형식으로 계속 조회한다.
+- Finding ID는 Scene, Question, 판정 상태와 Answer Span·원문 Fingerprint로 만든다.
+- `reports/quiz-evidence/runs`의 JSON이 Source of Truth다. 검사와 검토 명령은 JSON만 갱신한다. `npm run quiz:report`를 실행할 때만 저장된 이력과 작성자 판단을 읽어 로컬 HTML 뷰어를 만든다. 뷰어는 기본으로 최신 실행을 표시하고, 실행 목록에서 과거 기록을 열 수 있다. 전체 Source, Prompt, Secret과 Binary는 저장하지 않는다.
 - `index.json`은 Scene별 최신 Run을 가리키고 `decisions.json`은 AI 판정과 독립된 작성자 판단·Note·해결 상태를 보존한다.
 - 재검사 비교는 현재 Finding을 `new` 또는 `unresolved`로, 사라진 채택 Finding을 `resolutionCandidate`로 표시하며 자동 해결하지 않는다.
 - 평가 Runner는 고정 Ground Truth의 Scene·Quiz·기대 상태와 겹치는 Answer Span을 Matching 기준으로 사용한다. Evidence 위치는 기대 파일의 Top-1·Top-3 포함 여부로 별도 계산한다.
