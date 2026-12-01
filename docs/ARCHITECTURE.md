@@ -318,9 +318,8 @@ Scene별 생성 데이터 + 생성된 출처 정보
 - Provider는 전체 Quiz를 읽되 발견한 문제만 `findings`로 반환한다. Finding은 Quiz 번호, 실제 Answer의 연속된 구간, 판정 상태, 한 문장의 판정 이유와 인용 근거를 담는다. 문제 없는 구간은 분리하거나 저장할 필요가 없다.
 - Validator는 알려진 Quiz인지와 같은 문제 구간이 중복되지 않았는지 확인한다. Answer 내 위치는 AI에게 받지 않고 인용된 문자열을 원본에서 찾아 계산하며, 허용된 근거 파일과 인용문을 확인해 Line·Heading을 산출한다. 이전 Run은 기존 Claim 형식으로 계속 조회한다.
 - Finding ID는 Scene, Question, 판정 상태와 Answer Span·원문 Fingerprint로 만든다.
-- `reports/quiz-evidence/runs`의 JSON이 Source of Truth다. 검사와 검토 명령은 JSON만 갱신한다. `npm run quiz:report`를 실행할 때만 저장된 이력과 작성자 판단을 읽어 로컬 HTML 뷰어를 만든다. 뷰어는 기본으로 최신 실행을 표시하고, 실행 목록에서 과거 기록을 열 수 있다. 전체 Source, Prompt, Secret과 Binary는 저장하지 않는다.
-- `index.json`은 Scene별 최신 Run을 가리키고 `decisions.json`은 AI 판정과 독립된 작성자 판단·Note·해결 상태를 보존한다.
-- 재검사 비교는 현재 Finding을 `new` 또는 `unresolved`로, 사라진 채택 Finding을 `resolutionCandidate`로 표시하며 자동 해결하지 않는다.
+- `reports/quiz-evidence/runs`의 JSON이 Source of Truth다. `npm run quiz:report`는 이력과 작성자 판단을 읽어 루프백 주소에서만 HTML 리포트를 제공한다. 뷰어는 기본으로 최신 실행을 표시하고, 실행 목록에서 과거 기록을 열 수 있다. 전체 Source, Prompt, Secret과 Binary는 저장하지 않는다.
+- `index.json`은 Scene별 최신 Run을 가리킨다. 리포트는 해당 Run에 있는 Finding인지 확인한 뒤 작성자의 채택·기각과 선택 메모를 Finding ID 기반의 `decisions.json`에 저장한다. 저장 후 리포트의 채택·기각 비율을 바로 갱신한다. 검토는 AI를 호출하지 않으며, 검사도 작성자 판단을 바꾸지 않는다.
 - 평가 Runner는 고정 Ground Truth의 Scene·Quiz·기대 상태와 겹치는 Answer Span을 Matching 기준으로 사용한다. Evidence 위치는 기대 파일의 Top-1·Top-3 포함 여부로 별도 계산한다.
 - `OPENAI_API_KEY`, `QUIZ_EVIDENCE_MODEL`과 선택적 비용 단가는 로컬 Node Process 환경 변수에서만 읽고 생성 Frontend와 Browser Bundle에 전달하지 않는다.
 

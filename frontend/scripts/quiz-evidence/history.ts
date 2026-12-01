@@ -26,7 +26,6 @@ export function reportPaths(repositoryRoot: string) {
     runs: path.join(directory, "runs"),
     index: path.join(directory, "index.json"),
     decisions: path.join(directory, "decisions.json"),
-    reportHtml: path.join(directory, "report.html"),
   }
 }
 
@@ -65,7 +64,7 @@ export async function readReportStore(repositoryRoot: string) {
     runs: [],
   })
 
-  // 발견 사항에 대한 검토 및 해결 이력 조회
+  // 발견 사항에 대한 작성자 판단 조회
   const decisions = await readJson<DecisionsFile>(paths.decisions, {
     version: 1,
     findings: {},
@@ -76,14 +75,9 @@ export async function readReportStore(repositoryRoot: string) {
 
 /** 분석과 검토에 필요한 이력 저장소를 준비한다. */
 export async function initializeReportStore(repositoryRoot: string) {
-  const { paths, index, decisions } = await readReportStore(repositoryRoot)
-  await mkdir(paths.runs, { recursive: true })
-
-  // 분석 이력 및 검토 이력 파일 저장
-  await atomicJson(paths.index, index)
-  await atomicJson(paths.decisions, decisions)
-
-  return { paths, index, decisions }
+  const store = await readReportStore(repositoryRoot)
+  await mkdir(store.paths.runs, { recursive: true })
+  return store
 }
 
 /**
@@ -114,55 +108,6 @@ export function issueFindingIds(run: QuizEvidenceRun) {
       )
     )
   )
-}
-
-/**
- * 현재 분석 결과를 이전 분석 결과와 비교하여 발견 사항의 상태를 결정한다.
- * 신규 발견 사항, 이전부터 남아 있는 발견 사항, 해결 가능성이 있는 발견 사항을 구분한다.
- */
-export async function compareWithPrevious(
-  paths: ReportPaths,
-  index: ReportIndex,
-  run: QuizEvidenceRun,
-  decisions: DecisionsFile
-) {
-  const previousIds = new Set<string>()
-
-  // 현재 분석 대상 Scene별로 이전 최신 분석 결과 조회
-  for (const sceneId of run.scope.sceneIds) {
-    const previousRunId = index.latestByScene[sceneId]
-    if (!previousRunId) continue
-
-    const previous = await readRun(paths, previousRunId)
-    if (!previous) continue
-
-    // 이전 실행에 포함된 발견 사항의 식별자 수집
-    for (const findingId of issueFindingIds(previous))
-      previousIds.add(findingId)
-  }
-
-  // 현재 분석에서 발견된 문제의 식별자 수집
-  const currentIds = issueFindingIds(run)
-  const states: QuizEvidenceRun["findingStates"] = {}
-
-  // 이전에도 존재했던 문제는 unresolved, 새로 발견된 문제는 new로 분류
-  for (const findingId of currentIds) {
-    states[findingId] = previousIds.has(findingId) ? "unresolved" : "new"
-  }
-
-  // 이전에 수용했지만 해결되지 않은 문제가 현재 분석에서 사라졌는지 확인
-  for (const findingId of previousIds) {
-    if (
-      !currentIds.has(findingId) &&
-      decisions.findings[findingId]?.decision === "accepted" &&
-      !decisions.findings[findingId]?.resolved
-    ) {
-      // 실제 해결 여부를 추가로 검토해야 하는 해결 후보로 분류
-      states[findingId] = "resolutionCandidate"
-    }
-  }
-
-  return states
 }
 
 /**
@@ -217,7 +162,7 @@ export async function persistRun(
 }
 
 /**
- * 발견 사항에 대한 검토 및 해결 이력을 JSON 파일로 저장한다.
+ * 발견 사항에 대한 작성자 판단을 JSON 파일로 저장한다.
  */
 export async function writeDecisions(
   paths: ReportPaths,
@@ -226,55 +171,25 @@ export async function writeDecisions(
   await atomicJson(paths.decisions, decisions)
 }
 
-/**
- * 지정된 발견 사항의 검토 결과 및 해결 상태를 갱신한다.
- * 기존 검토 기록이 없다면 pending 상태로 초기화하며, 수용된 발견 사항만 해결 완료 상태로 변경할 수 있다.
- */
+/** 지정된 발견 사항에 대한 작성자 판단을 기록한다. */
 export function reviewFinding(
   decisions: DecisionsFile,
   findingId: string,
   update: {
-    decision?: Exclude<FindingDecision["decision"], "pending">
+    decision: FindingDecision["decision"]
     note?: string
-    resolve?: boolean
     sourceRunId?: string
     now?: string
   }
 ) {
-  // 기존 검토 기록 조회 또는 초기 상태 구성
-  const previous = decisions.findings[findingId] ?? {
-    decision: "pending" as const,
-    resolved: false,
-  }
-
-  // 검토 및 해결 시각 설정
-  const now = update.now ?? new Date().toISOString()
-
-  // 변경 요청이 없는 필드는 기존 값 유지
+  const previous = decisions.findings[findingId]
   const next: FindingDecision = {
-    ...previous,
-    note: update.note ?? previous.note,
-    sourceRunId: update.sourceRunId ?? previous.sourceRunId,
+    decision: update.decision,
+    note: (update.note ?? previous?.note) || undefined,
+    sourceRunId: update.sourceRunId ?? previous?.sourceRunId,
+    decidedAt: update.now ?? new Date().toISOString(),
   }
 
-  // 검토 결과와 판단 시각 갱신
-  if (update.decision) {
-    next.decision = update.decision
-    next.decidedAt = now
-  }
-
-  // 해결 완료 요청 처리
-  if (update.resolve) {
-    // 수용되지 않은 발견 사항은 해결 완료 처리할 수 없음
-    if (next.decision !== "accepted") {
-      throw new Error("Only an accepted Finding can be marked resolved")
-    }
-
-    next.resolved = true
-    next.resolvedAt = now
-  }
-
-  // 메모리상의 검토 이력을 갱신하고 변경된 결과 반환
   decisions.findings[findingId] = next
   return next
 }

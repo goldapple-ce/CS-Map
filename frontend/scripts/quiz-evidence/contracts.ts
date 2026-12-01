@@ -6,12 +6,7 @@ export const findingStatusSchema = z.enum([
   "contradicted",
 ])
 
-export const authorDecisionSchema = z.enum([
-  "pending",
-  "accepted",
-  "rejected",
-  "deferred",
-])
+export const authorDecisionSchema = z.enum(["accepted", "rejected"])
 
 const evidenceReferenceSchema = z
   .object({
@@ -102,8 +97,6 @@ export type SceneAnalysis = {
   latencyMs: number
 }
 
-export type FindingState = "new" | "unresolved" | "resolutionCandidate"
-
 export type QuizEvidenceRun = {
   version: 1
   id: string
@@ -115,7 +108,6 @@ export type QuizEvidenceRun = {
   model: string
   promptVersion: string
   analyses: SceneAnalysis[]
-  findingStates: Record<string, FindingState>
   metrics: RunMetrics
   cost?: {
     currency: "USD"
@@ -142,8 +134,6 @@ export type FindingDecision = {
   note?: string
   decidedAt?: string
   sourceRunId?: string
-  resolved: boolean
-  resolvedAt?: string
 }
 
 export type DecisionsFile = {

@@ -8,7 +8,6 @@ import { argumentValues } from "./cli.ts"
 import { loadQuizEvidenceEnvironment } from "./environment.ts"
 import {
   commitSha,
-  compareWithPrevious,
   initializeReportStore,
   persistRun,
 } from "./history.ts"
@@ -153,16 +152,12 @@ async function main() {
     model,
     promptVersion: PROMPT_VERSION,
     analyses,
-    findingStates: {},
     metrics,
     cost: pricing(metrics),
   }
 
   // 보고서 저장소 초기화 및 기존 분석 이력 조회
-  const { paths, index, decisions } =
-    await initializeReportStore(repositoryRoot)
-  // 이전 분석 결과 및 판단 이력을 기반으로 현재 발견 사항의 상태 결정
-  run.findingStates = await compareWithPrevious(paths, index, run, decisions)
+  const { paths, index } = await initializeReportStore(repositoryRoot)
 
   const stored = await persistRun(paths, index, run)
 

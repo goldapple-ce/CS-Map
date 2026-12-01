@@ -73,18 +73,13 @@ Network와 Key 없이 Source·검증·Report 흐름만 확인할 때는 결정�
 npm run quiz:inspect -- --scene https --provider exact-match
 ```
 
-검사 결과는 저장소 루트 `reports/quiz-evidence`에 JSON 이력으로 남는다. 보고서를 보려면 아래 명령을 실행하고 출력된 `report.html`을 브라우저에서 연다. 최신 실행이 먼저 열리고, 실행 목록에서 이전 결과를 볼 수 있다. 새 검사나 작성자 판단을 반영하려면 보고서 명령을 다시 실행한다.
+검사 결과는 저장소 루트 `reports/quiz-evidence`에 JSON 이력으로 남는다. 아래 명령을 실행하고 출력된 로컬 주소를 브라우저에서 열면 최신 실행과 이전 결과를 볼 수 있다.
 
 ```sh
 npm run quiz:report
 ```
 
-Report의 Finding ID로 작성자 판단과 해결을 따로 기록한다.
-
-```sh
-npm run quiz:review -- --finding <id> --decision accepted --note "설명 보강 필요"
-npm run quiz:review -- --finding <id> --resolution resolved
-```
+Finding을 펼쳐 **채택** 또는 **기각**을 누르면 판단이 즉시 저장된다. 어느 쪽이든 메모는 선택이다. 새로 검사한 결과를 보려면 브라우저를 새로고침한다. 리포트를 다 봤으면 터미널에서 Ctrl+C로 종료한다.
 
 평가는 저장된 Run과 고정 Ground Truth를 명시한다. `verification`이 `human-verified`가 아닌 Fixture 결과는 사람이 검증한 정답률로 주장하지 않는다.
 

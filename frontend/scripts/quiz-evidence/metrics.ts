@@ -67,51 +67,17 @@ export function calculateRunMetrics(
   }
 }
 
-/**
- * AI가 발견한 문제에 대한 검토 및 해결 현황을 계산한다.
- * 검토 상태별 건수와 수용률, 거절률, 해결률을 반환한다.
- */
+/** 작성자가 검토한 Finding의 채택·기각 건수와 비율을 계산한다. */
 export function calculateDecisionMetrics(decisions: DecisionsFile) {
-  // 기록된 전체 발견 사항의 검토 결과 조회
   const values = Object.values(decisions.findings)
-
-  // AI가 발견한 문제를 유효한 것으로 수용한 건수
   const accepted = values.filter((item) => item.decision === "accepted").length
-
-  // AI가 발견한 문제를 유효하지 않은 것으로 거절한 건수
   const rejected = values.filter((item) => item.decision === "rejected").length
-
-  // 수용 또는 거절로 판단이 완료된 건수
   const reviewed = accepted + rejected
 
-  // 수용된 문제 중 해결이 완료된 건수
-  const resolved = values.filter(
-    (item) => item.decision === "accepted" && item.resolved
-  ).length
-
   return {
-    // 검토 대기 건수
-    pending: values.filter((item) => item.decision === "pending").length,
-
-    // 수용 건수
     accepted,
-
-    // 거절 건수
     rejected,
-
-    // 판단이 보류된 건수
-    deferred: values.filter((item) => item.decision === "deferred").length,
-
-    // 해결 완료 건수
-    resolved,
-
-    // 판단이 완료된 문제 중 수용된 문제의 비율
     acceptanceRate: reviewed === 0 ? null : accepted / reviewed,
-
-    // 판단이 완료된 문제 중 거절된 문제의 비율
     rejectionRate: reviewed === 0 ? null : rejected / reviewed,
-
-    // 수용된 문제 중 해결이 완료된 문제의 비율
-    resolutionRate: accepted === 0 ? null : resolved / accepted,
   }
 }
