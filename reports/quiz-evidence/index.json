@@ -3,7 +3,8 @@
   "latestByScene": {
     "https": "20261119101116-8b2c1774",
     "server-java-jvm-heap-garbage-collector": "20261120073251-4dedd9d5",
-    "server-java-java-source-concurrency": "20261120091444-63cac7eb"
+    "server-java-java-source-concurrency": "20261120091444-63cac7eb",
+    "tcp-ip-https": "20261202085009-8e1b48d6"
   },
   "runs": [
     {
@@ -131,7 +132,16 @@
       ],
       "provider": "openai",
       "model": "gpt-5.6-sol"
+    },
+    {
+      "id": "20261202085009-8e1b48d6",
+      "createdAt": "2026-12-02T08:50:09.645Z",
+      "sceneIds": [
+        "tcp-ip-https"
+      ],
+      "provider": "openai",
+      "model": "gpt-6.2-sol"
     }
   ],
-  "latestRunId": "20261120091444-63cac7eb"
+  "latestRunId": "20261202085009-8e1b48d6"
 }
