@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "id": "20261202114820-7d3c8acf",
+  "createdAt": "2026-12-02T11:48:20.937Z",
+  "commitSha": "627d3577604b036851d25cfbec2956b18d6ca17e",
+  "scope": {
+    "type": "scene",
+    "sceneIds": [
+      "server-spring-spring-security-security-filter"
+    ]
+  },
+  "provider": "openai",
+  "model": "gpt-6.2-sol",
+  "promptVersion": "quiz-evidence-v8",
+  "analyses": [
+    {
+      "sceneId": "server-spring-spring-security-security-filter",
+      "quizzes": [
+        {
+          "index": 0,
+          "question": "요청이 시작되고 끝날 때 SecurityContextHolderFilter는 각각 무엇을 하나요?",
+          "answer": "요청이 시작되면 SecurityContextRepository에서 받은 지연 조회 Supplier를 SecurityContextHolder에 등록합니다.\n요청 처리가 끝나면 예외가 발생했더라도 clearContext()를 호출해 SecurityContextHolder를 비웁니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 1,
+          "answerLine": 2,
+          "claims": []
+        },
+        {
+          "index": 1,
+          "question": "이전 요청에서 저장한 인증 정보를 요청 시작과 동시에 읽지 않는 이유는 무엇인가요?",
+          "answer": "모든 요청에서 기존 인증 정보가 필요한 것은 아니기 때문입니다.\n시작할 때는 SecurityContext를 가져올 Supplier만 등록하고, 실제로 필요해졌을 때 저장된 SecurityContext를 읽습니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 6,
+          "answerLine": 7,
+          "claims": []
+        },
+        {
+          "index": 2,
+          "question": "로그인에 성공했는데 AuthorizationFilter까지 실행되지 않을 수 있는 이유는 무엇인가요?",
+          "answer": "로그인 필터가 다음 필터를 호출하지 않고 로그인 응답을 처리하면, 그 요청의 필터 체인은 거기서 끝납니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 11,
+          "answerLine": 12,
+          "claims": []
+        },
+        {
+          "index": 3,
+          "question": "현재 요청에서 인증 정보를 공유하는 것과 다음 요청에도 유지하는 것은 어떻게 다른가요?",
+          "answer": "같은 요청을 처리하는 필터들은 SecurityContextHolder에서 인증 정보를 공유하고, 요청이 끝나면 Holder는 비워집니다.\n다음 요청에서도 쓰려면 SecurityContextRepository를 통해 HTTP 세션처럼 요청이 끝나도 남는 곳에 SecurityContext를 저장하고, 다음 요청에서 다시 읽어야 합니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 15,
+          "answerLine": 16,
+          "claims": []
+        },
+        {
+          "index": 4,
+          "question": "AnonymousAuthenticationToken이 있는데도 왜 authenticated() 조건을 통과하지 못하나요?",
+          "answer": "AnonymousAuthenticationToken의 isAuthenticated()는 true지만, authenticated() 조건은 AuthenticationTrustResolver를 통해 익명 사용자인지도 확인합니다.\n익명 토큰이 있다는 것은 실제 사용자가 로그인했다는 뜻이 아닙니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 20,
+          "answerLine": 21,
+          "claims": []
+        },
+        {
+          "index": 5,
+          "question": "ExceptionTranslationFilter는 왜 자신보다 뒤쪽 필터의 예외만 처리할 수 있나요?",
+          "answer": "ExceptionTranslationFilter는 자신이 chain.doFilter()로 실행한 뒤쪽 체인에서 전파된 인증·인가 예외를 잡습니다.\n앞쪽 필터에서 발생한 예외는 이 호출 범위에 들어오지 않습니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 25,
+          "answerLine": 26,
+          "claims": []
+        },
+        {
+          "index": 6,
+          "question": "접근이 거부됐을 때 언제 로그인을 요구하고, 언제 권한이 없다고 응답하나요?",
+          "answer": "익명 사용자이거나 Remember-Me로만 인증된 경우에는 AuthenticationEntryPoint를 통해 인증을 요구합니다.\n이미 충분히 인증됐는데 필요한 권한이 없으면 AccessDeniedHandler를 통해 접근 거부 응답을 처리합니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 30,
+          "answerLine": 31,
+          "claims": []
+        },
+        {
+          "index": 7,
+          "question": "permitAll() 규칙은 왜 인가 판단 때 인증 정보를 조회하지 않아도 되나요?",
+          "answer": "AuthorizationFilter는 Authentication 자체가 아니라 필요할 때 이를 가져오는 Supplier를 AuthorizationManager에 전달합니다.\npermitAll()은 사용자의 인증 상태나 권한과 상관없이 허용하므로 인가 판단에서 이 Supplier를 호출할 필요가 없습니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 35,
+          "answerLine": 36,
+          "claims": []
+        }
+      ],
+      "latencyMs": 4033,
+      "usage": {
+        "inputTokens": 7607,
+        "outputTokens": 53,
+        "totalTokens": 7660
+      }
+    }
+  ],
+  "metrics": {
+    "totalQuizzes": 8,
+    "quizzesWithFindings": 0,
+    "totalClaims": 0,
+    "partiallySupported": 0,
+    "unsupported": 0,
+    "contradicted": 0,
+    "latencyMs": 4033,
+    "usage": {
+      "inputTokens": 7607,
+      "outputTokens": 53,
+      "totalTokens": 7660
+    }
+  },
+  "cost": {
+    "currency": "USD",
+    "inputUsdPerMillion": 2,
+    "outputUsdPerMillion": 10,
+    "estimatedUsd": 0.015744
+  }
+}
