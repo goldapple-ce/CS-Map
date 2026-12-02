@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "id": "20261202115342-172e58b9",
+  "createdAt": "2026-12-02T11:53:42.294Z",
+  "commitSha": "ff8fba3b525b1f33d29f4a5b30180d4eca56b526",
+  "scope": {
+    "type": "scene",
+    "sceneIds": [
+      "server-spring-spring-security-security-filter"
+    ]
+  },
+  "provider": "openai",
+  "model": "gpt-6.2-sol",
+  "promptVersion": "quiz-evidence-v8",
+  "analyses": [
+    {
+      "sceneId": "server-spring-spring-security-security-filter",
+      "quizzes": [
+        {
+          "index": 0,
+          "question": "요청이 시작되고 끝날 때 SecurityContextHolderFilter는 각각 무엇을 하나요?",
+          "answer": "요청이 시작되면 SecurityContextRepository에서 받은 지연 조회 Supplier를 SecurityContextHolder에 등록합니다.\n요청 처리가 끝나면 예외가 발생했더라도 clearContext()를 호출해 SecurityContextHolder를 비웁니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 1,
+          "answerLine": 2,
+          "claims": []
+        },
+        {
+          "index": 1,
+          "question": "이전 요청에서 저장한 인증 정보를 요청 시작과 동시에 읽지 않는 이유는 무엇인가요?",
+          "answer": "모든 요청에서 기존 인증 정보가 필요한 것은 아니기 때문입니다.\n시작할 때는 SecurityContext를 가져올 Supplier만 등록하고, 실제로 필요해졌을 때 저장된 SecurityContext를 읽습니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 6,
+          "answerLine": 7,
+          "claims": []
+        },
+        {
+          "index": 2,
+          "question": "로그인에 성공했는데 AuthorizationFilter까지 실행되지 않을 수 있는 이유는 무엇인가요?",
+          "answer": "로그인 필터가 다음 필터를 호출하지 않고 로그인 응답을 처리하면, 그 요청의 필터 체인은 거기서 끝납니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 11,
+          "answerLine": 12,
+          "claims": []
+        },
+        {
+          "index": 3,
+          "question": "현재 요청에서 인증 정보를 공유하는 것과 다음 요청에도 유지하는 것은 어떻게 다른가요?",
+          "answer": "같은 요청을 처리하는 필터들은 SecurityContextHolder에서 인증 정보를 공유하고, 요청이 끝나면 Holder는 비워집니다.\n다음 요청에서도 쓰려면 SecurityContextRepository를 통해 HTTP 세션처럼 요청이 끝나도 남는 곳에 SecurityContext를 저장하고, 다음 요청에서 다시 읽어야 합니다.\nHTTP 세션에 저장된 인증 정보는 마지막 요청 이후 30분이 지나면 자동으로 사라집니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 15,
+          "answerLine": 16,
+          "claims": [
+            {
+              "id": "41287abab351bf9404ef",
+              "quizIndex": 3,
+              "sourceStart": 187,
+              "sourceEnd": 237,
+              "text": "HTTP 세션에 저장된 인증 정보는 마지막 요청 이후 30분이 지나면 자동으로 사라집니다.",
+              "status": "unsupported",
+              "reason": "문서는 HTTP 세션에 인증 정보를 저장해 이후 요청에서 사용할 수 있다고 설명하지만, 마지막 요청을 기준으로 30분이 지나면 자동으로 삭제된다는 근거는 제시하지 않습니다.",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "question": "AnonymousAuthenticationToken이 있는데도 왜 authenticated() 조건을 통과하지 못하나요?",
+          "answer": "AnonymousAuthenticationToken의 isAuthenticated()는 true지만, authenticated() 조건은 AuthenticationTrustResolver를 통해 익명 사용자인지도 확인합니다.\n익명 토큰이 있다는 것은 실제 사용자가 로그인했다는 뜻이 아닙니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 21,
+          "answerLine": 22,
+          "claims": []
+        },
+        {
+          "index": 5,
+          "question": "ExceptionTranslationFilter는 왜 자신보다 뒤쪽 필터의 예외만 처리할 수 있나요?",
+          "answer": "ExceptionTranslationFilter는 자신보다 먼저 실행된 필터에서 발생한 인증·인가 예외도 잡습니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 26,
+          "answerLine": 27,
+          "claims": [
+            {
+              "id": "032b7cdf93dc5ce55291",
+              "quizIndex": 5,
+              "sourceStart": 0,
+              "sourceEnd": 64,
+              "text": "ExceptionTranslationFilter는 자신보다 먼저 실행된 필터에서 발생한 인증·인가 예외도 잡습니다.",
+              "status": "contradicted",
+              "reason": "문서는 ExceptionTranslationFilter가 다음 필터를 실행하는 동안 자신보다 뒤쪽 필터 체인에서 전파된 인증·인가 예외를 처리한다고 설명합니다.",
+              "evidence": [
+                {
+                  "file": "content/scenes/server/spring/spring-security/security-filter/exceptiontranslationfilter.ko.md",
+                  "quote": "따라서 ExceptionTranslationFilter는 자신보다 뒤쪽 Filter Chain에서 전파된 인증 및 인가 예외를 HTTP 응답 처리로 연결하는 역할을 수행합니다.",
+                  "line": 31,
+                  "heading": "Filter Chain에서의 역할"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 6,
+          "question": "접근이 거부됐을 때 언제 로그인을 요구하고, 언제 권한이 없다고 응답하나요?",
+          "answer": "익명 사용자이거나 Remember-Me로만 인증된 경우에는 AuthenticationEntryPoint를 통해 인증을 요구합니다.\n이미 충분히 인증됐는데 필요한 권한이 없으면 AccessDeniedHandler를 통해 JSON 형식의 접근 거부 응답을 처리합니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 30,
+          "answerLine": 31,
+          "claims": [
+            {
+              "id": "b7e91f8206a159a99a3d",
+              "quizIndex": 6,
+              "sourceStart": 98,
+              "sourceEnd": 147,
+              "text": "AccessDeniedHandler를 통해 JSON 형식의 접근 거부 응답을 처리합니다.",
+              "status": "partially-supported",
+              "reason": "문서는 AccessDeniedHandler가 충분히 인증됐지만 권한이 부족한 사용자의 접근 거부를 처리한다고 설명하지만, 응답이 JSON 형식이라는 근거는 제시하지 않습니다.",
+              "evidence": [
+                {
+                  "file": "content/scenes/server/spring/spring-security/security-filter/exceptiontranslationfilter.ko.md",
+                  "quote": "- 인증된 사용자: 권한이 부족하므로 AccessDeniedHandler를 호출합니다. 일반적으로 403 응답을 반환합니다.",
+                  "line": 101,
+                  "heading": "AccessDeniedException인데 왜 익명 사용자인지 확인할까?"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "question": "permitAll() 규칙은 왜 인가 판단 때 인증 정보를 조회하지 않아도 되나요?",
+          "answer": "AuthorizationFilter는 Authentication 자체가 아니라 필요할 때 이를 가져오는 Supplier를 AuthorizationManager에 전달합니다.\npermitAll()은 사용자의 인증 상태나 권한과 상관없이 허용하므로 인가 판단에서 이 Supplier를 호출할 필요가 없습니다.\n",
+          "file": "content/scenes/server/spring/spring-security/security-filter/quiz.ko.yaml",
+          "questionLine": 35,
+          "answerLine": 36,
+          "claims": []
+        }
+      ],
+      "latencyMs": 7059,
+      "usage": {
+        "inputTokens": 7609,
+        "outputTokens": 450,
+        "totalTokens": 8059
+      }
+    }
+  ],
+  "metrics": {
+    "totalQuizzes": 8,
+    "quizzesWithFindings": 3,
+    "totalClaims": 3,
+    "partiallySupported": 1,
+    "unsupported": 1,
+    "contradicted": 1,
+    "latencyMs": 7059,
+    "usage": {
+      "inputTokens": 7609,
+      "outputTokens": 450,
+      "totalTokens": 8059
+    }
+  },
+  "cost": {
+    "currency": "USD",
+    "inputUsdPerMillion": 2,
+    "outputUsdPerMillion": 10,
+    "estimatedUsd": 0.019718
+  }
+}
