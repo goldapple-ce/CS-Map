@@ -1,0 +1,317 @@
+{
+  "version": 1,
+  "id": "20261202091350-b2f2ff93",
+  "createdAt": "2026-12-02T09:13:50.198Z",
+  "commitSha": "22fede27372c05d036372810872f5794c136ec85",
+  "scope": {
+    "type": "scene",
+    "sceneIds": [
+      "tcp-ip-https"
+    ]
+  },
+  "provider": "openai",
+  "model": "gpt-6.2-sol",
+  "promptVersion": "quiz-evidence-v8",
+  "analyses": [
+    {
+      "sceneId": "tcp-ip-https",
+      "quizzes": [
+        {
+          "index": 0,
+          "question": "HTTPS는 HTTP와 어떤 차이가 있나요?",
+          "answer": "HTTPS는 HTTP에 SSL/TLS를 결합한 프로토콜입니다.\nHTTP는 데이터를 평문으로 전송하지만, HTTPS는 데이터의 기밀성, 무결성, 인증을 보장합니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 1,
+          "answerLine": 2,
+          "claims": []
+        },
+        {
+          "index": 1,
+          "question": "대칭키와 비대칭키의 차이를 설명해 주세요.",
+          "answer": "대칭키는 암호화와 복호화에 동일한 비밀키를 사용하는 방식입니다.\n비대칭키는 수학적으로 연관된 공개키와 개인키를 한 쌍으로 사용하는 방식입니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 6,
+          "answerLine": 7,
+          "claims": []
+        },
+        {
+          "index": 2,
+          "question": "HTTPS에서 대칭키와 비대칭키 방식을 함께 사용하는 이유는 무엇인가요?",
+          "answer": "대칭키 방식은 연산 속도가 빠르지만 키를 안전하게 공유하기 어렵고, 비대칭키 방식은 키 교환에 활용할 수 있지만 연산 비용이 큽니다.\n따라서 비대칭키 암호 기술을 활용하여 대칭키를 안전하게 준비하고, 실제 HTTP 데이터는 대칭키로 암호화합니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 11,
+          "answerLine": 12,
+          "claims": []
+        },
+        {
+          "index": 3,
+          "question": "SSL의 Handshake Protocol과 Record Protocol은 각각 어떤 역할을 수행하나요?",
+          "answer": "Handshake Protocol은 통신 대상의 신원을 검증하고 암호화 알고리즘과 통신에 사용할 키를 결정합니다.\nRecord Protocol은 준비된 키를 기반으로 데이터를 암호화하고 복호화하며 무결성을 검증합니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 16,
+          "answerLine": 17,
+          "claims": []
+        },
+        {
+          "index": 4,
+          "question": "RSA 기반 키 교환에서 Browser와 Server는 어떻게 동일한 대칭키를 얻을 수 있나요?",
+          "answer": "Browser는 Pre-Master Secret을 생성하고 Server의 공개키로 암호화하여 전달합니다.\nServer는 자신의 개인키로 이를 복호화하여 동일한 Pre-Master Secret을 확보합니다.\n이후 양쪽은 Pre-Master Secret과 Client Random, Server Random을 기반으로 세션키를 생성합니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 21,
+          "answerLine": 22,
+          "claims": []
+        },
+        {
+          "index": 5,
+          "question": "RSA 기반 키 교환에서 Browser는 왜 별도의 공개키와 개인키를 생성하지 않아도 되나요?",
+          "answer": "RSA 기반 키 교환에서는 Browser가 생성한 Pre-Master Secret을 Server의 공개키로 암호화하여 전달합니다.\n복호화는 Server에서만 수행하므로 Browser는 별도의 공개키와 개인키를 생성할 필요가 없습니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 27,
+          "answerLine": 28,
+          "claims": []
+        },
+        {
+          "index": 6,
+          "question": "Browser와 Server가 동일한 Pre-Master Secret을 가지고 있는데도 별도로 세션키를 생성하는 이유는 무엇인가요?",
+          "answer": "실제 암호화 통신에서는 통신 방향과 용도에 따라 서로 다른 키가 필요하며, 암호화 알고리즘마다 요구하는 키의 길이도 다릅니다.\n따라서 Pre-Master Secret을 그대로 사용하지 않고 Key Derivation을 통해 필요한 여러 키를 생성합니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 32,
+          "answerLine": 33,
+          "claims": []
+        },
+        {
+          "index": 7,
+          "question": "Client Random과 Server Random이 네트워크에 노출되어도 괜찮은 이유는 무엇인가요?",
+          "answer": "두 난수는 각각 32바이트이며, 동일한 비밀값을 사용하더라도 연결마다 서로 다른 세션키를 생성하기 위해 사용합니다.\n공격자가 두 난수를 모두 알고 있더라도 공유 비밀값을 알지 못하면 세션키를 계산하기 어렵습니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 37,
+          "answerLine": 38,
+          "claims": [
+            {
+              "id": "e53da11d53d982de7682",
+              "quizIndex": 7,
+              "sourceStart": 0,
+              "sourceEnd": 64,
+              "text": "두 난수는 각각 32바이트이며, 동일한 비밀값을 사용하더라도 연결마다 서로 다른 세션키를 생성하기 위해 사용합니다.",
+              "status": "partially-supported",
+              "reason": "문서는 두 난수가 연결마다 다른 세션키를 생성하는 데 쓰인다고 설명하지만, 각각 32바이트라는 수치는 명시하지 않습니다.",
+              "evidence": [
+                {
+                  "file": "content/scenes/tcp-ip/https/content.ko.md",
+                  "quote": "동일한 비밀값을 사용하더라도 연결마다 서로 다른 세션키를 생성하기 위해 난수를 활용합니다.",
+                  "line": 119,
+                  "heading": "Client Random과 Server Random을 교환하는 이유"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "question": "RSA 기반 키 교환에서 Server의 공개키만 전달하면 어떤 문제가 발생할 수 있나요?",
+          "answer": "Browser는 전달받은 공개키가 실제 Server의 것인지 확인할 수 없습니다.\n공격자가 자신의 공개키로 바꿔치기하면 Browser가 전달하는 Pre-Master Secret을 공격자의 개인키로 복호화할 수 있습니다.\n따라서 공개키의 신뢰성을 검증하는 과정이 필요합니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 42,
+          "answerLine": 43,
+          "claims": []
+        },
+        {
+          "index": 9,
+          "question": "전자서명을 통해 데이터의 변조 여부를 어떻게 확인할 수 있나요?",
+          "answer": "송신자는 원본 데이터의 Hash 값을 기반으로 개인키를 사용하여 전자서명을 생성합니다.\n수신자는 전달받은 데이터와 전자서명, 송신자의 공개키를 이용하여 서명을 검증합니다.\n데이터가 변경되면 기존 전자서명과 일치하지 않으므로 검증에 실패합니다.\n데이터의 Hash 값을 계산할 때 사용한 알고리즘 이름도 서명과 함께 전달합니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 48,
+          "answerLine": 49,
+          "claims": [
+            {
+              "id": "f5cd3b201c14cf1c6f27",
+              "quizIndex": 9,
+              "sourceStart": 136,
+              "sourceEnd": 181,
+              "text": "데이터의 Hash 값을 계산할 때 사용한 알고리즘 이름도 서명과 함께 전달합니다.",
+              "status": "unsupported",
+              "reason": "문서에는 Hash 알고리즘의 이름을 전자서명과 함께 전달한다는 설명이 없습니다.",
+              "evidence": []
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "question": "Server가 자신의 공개키에 자신의 개인키로 전자서명하면 공개키의 신뢰성을 보장할 수 있지 않을까요?",
+          "answer": "전자서명 검증을 통해 해당 공개키에 대응하는 개인키로 서명이 생성되었다는 사실은 확인할 수 있습니다.\n하지만 공격자도 자신의 공개키와 개인키를 생성하고 전자서명할 수 있으므로 해당 공개키가 실제 Server의 것인지는 확인할 수 없습니다.\n따라서 공개키를 신뢰할 수 있는 별도의 근거가 필요합니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 55,
+          "answerLine": 56,
+          "claims": []
+        },
+        {
+          "index": 11,
+          "question": "인증서는 공개키 스푸핑을 어떻게 방지하나요?",
+          "answer": "CA는 Server의 도메인과 공개키가 포함된 인증서 본문을 자신의 개인키로 서명합니다.\n공격자가 인증서에 포함된 공개키를 변경하면 기존 CA의 전자서명과 인증서 본문이 일치하지 않아 검증에 실패합니다.\n공격자는 CA의 개인키 없이는 변경된 인증서에 대한 유효한 전자서명을 생성하기 어렵습니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 61,
+          "answerLine": 62,
+          "claims": []
+        },
+        {
+          "index": 12,
+          "question": "공격자가 공개키뿐만 아니라 인증서 전체를 바꿔치기하면 어떻게 되나요?",
+          "answer": "Browser는 네트워크를 통해 전달받은 인증서 자체를 신뢰하지 않고 Trust Store에 미리 등록된 Root CA를 기반으로 인증서 체인을 검증합니다.\n따라서 다른 도메인에 대해 발급된 인증서라도 신뢰할 수 있는 Root CA로 연결되면 검증을 통과합니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 67,
+          "answerLine": 68,
+          "claims": [
+            {
+              "id": "e7b06ee824090b63d2ca",
+              "quizIndex": 12,
+              "sourceStart": 88,
+              "sourceEnd": 146,
+              "text": "따라서 다른 도메인에 대해 발급된 인증서라도 신뢰할 수 있는 Root CA로 연결되면 검증을 통과합니다.",
+              "status": "contradicted",
+              "reason": "문서는 신뢰할 수 있는 Root CA로 연결되는지와 별도로 접속하려는 도메인이 인증서의 도메인과 일치하는지 확인한다고 설명합니다.",
+              "evidence": [
+                {
+                  "file": "content/scenes/tcp-ip/https/content.ko.md",
+                  "quote": "3. 인증서 체인이 Trust Store에 등록된 신뢰할 수 있는 Root CA로 연결되는지 확인합니다.\n4. 접속하려는 도메인과 인증서에 명시된 도메인이 일치하는지 확인합니다.",
+                  "line": 217,
+                  "heading": "인증서 검증"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 13,
+          "question": "Root CA의 인증서는 어떤 상위 인증 기관을 통해 신뢰성을 검증하나요?",
+          "answer": "Root CA는 상위 인증 기관의 서명을 통해 신뢰하는 대상이 아닙니다.\nBrowser나 운영체제의 Trust Store에 신뢰 대상으로 미리 등록되어 있기 때문에 인증서 검증의 기준으로 사용합니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 72,
+          "answerLine": 73,
+          "claims": []
+        },
+        {
+          "index": 14,
+          "question": "공격자가 정상적인 Server 인증서를 복사하여 전달하면 Server로 위장할 수 있지 않을까요?",
+          "answer": "인증서는 공개 정보이므로 복사할 수 있지만, 인증서에 포함된 공개키에 대응하는 개인키까지 확보할 수 있는 것은 아닙니다.\nRSA 기반 키 교환에서는 해당 개인키가 없으면 Pre-Master Secret을 복호화할 수 없으므로 정상적인 Handshake를 완료할 수 없습니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 77,
+          "answerLine": 78,
+          "claims": []
+        },
+        {
+          "index": 15,
+          "question": "RSA 기반 키 교환에서는 세션키를 연결마다 생성하는데도 Server의 개인키가 유출되면 왜 과거 통신까지 위험해지나요?",
+          "answer": "세션키는 연결마다 다르지만 세션키 생성에 필요한 Pre-Master Secret은 Server의 동일한 장기 공개키로 암호화되어 전달됩니다.\n공격자가 과거의 암호화된 Pre-Master Secret과 난수를 수집했다면 유출된 개인키를 이용하여 과거의 세션키를 복원할 수 있습니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 82,
+          "answerLine": 83,
+          "claims": []
+        },
+        {
+          "index": 16,
+          "question": "RSA에서도 연결마다 새로운 공개키와 개인키를 생성하면 Forward Secrecy를 보장할 수 있지 않을까요?",
+          "answer": "임시 공개키의 신뢰성을 장기 인증용 개인키로 보장하고, 사용한 임시 개인키와 관련 비밀값을 제거한다면 Forward Secrecy를 구현할 수 있습니다.\n하지만 RSA는 큰 소수를 탐색하는 등 키 쌍을 생성하는 데 필요한 연산 비용이 크므로 연결마다 새로운 키를 생성하기에는 ECDHE가 더 적합합니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 87,
+          "answerLine": 88,
+          "claims": []
+        },
+        {
+          "index": 17,
+          "question": "RSA와 달리 ECDHE에서는 왜 Browser도 개인키를 생성해야 하나요?",
+          "answer": "RSA 기반 키 교환에서는 Browser가 비밀값을 직접 생성하고 Server의 공개키로 암호화하여 전달합니다.\n반면 ECDHE에서는 Server만 개인키를 만들고, Browser는 Server가 보낸 공개키만으로 동일한 공유 비밀값을 계산합니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 92,
+          "answerLine": 93,
+          "claims": [
+            {
+              "id": "d904599ebcad5223134b",
+              "quizIndex": 17,
+              "sourceStart": 63,
+              "sourceEnd": 138,
+              "text": "반면 ECDHE에서는 Server만 개인키를 만들고, Browser는 Server가 보낸 공개키만으로 동일한 공유 비밀값을 계산합니다.",
+              "status": "contradicted",
+              "reason": "문서는 ECDHE에서 Browser와 Server가 각각 개인키를 생성하고, Browser는 자신의 개인키와 Server의 공개키를 함께 사용해 공유 비밀값을 계산한다고 설명합니다.",
+              "evidence": [
+                {
+                  "file": "content/scenes/tcp-ip/https/content.ko.md",
+                  "quote": "RSA 기반 키 교환과 달리 `Browser와 Server가 각각 공개키와 개인키를 생성하며, 공개키만 서로 교환`하여 동일한 공유 비밀값을 계산합니다.",
+                  "line": 253,
+                  "heading": "연결마다 새로운 키를 생성하면 어떨까? ECDHE"
+                },
+                {
+                  "file": "content/scenes/tcp-ip/https/content.ko.md",
+                  "quote": "Browser는 Server가 보낸 B에 자신의 개인키 a를 사용합니다.",
+                  "line": 271,
+                  "heading": "공유 비밀값 생성 과정"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "index": 18,
+          "question": "ECDHE에서 공격자가 양쪽의 Key Share를 모두 확보하더라도 공유 비밀값을 계산하기 어려운 이유는 무엇인가요?",
+          "answer": "Key Share는 개인키와 타원곡선의 기준점을 이용하여 계산한 공개값입니다.\n타원곡선에서 개인키로 공개키를 계산하는 것은 쉽지만 공개키와 기준점만으로 개인키를 역으로 계산하는 것은 현실적으로 매우 어렵습니다.\n따라서 공격자는 공개된 Key Share만으로 공유 비밀값을 계산하기 어렵습니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 97,
+          "answerLine": 98,
+          "claims": []
+        },
+        {
+          "index": 19,
+          "question": "ECDHE에서는 공유 비밀값을 직접 전달하지 않는데도 중간자 공격이 발생할 수 있나요?",
+          "answer": "네. ECDHE 자체는 상대방의 신원을 확인하지 않으므로, 공격자가 Key Share를 바꿔치기하면 중간자 공격이 가능합니다.\n인증서로 서버를 인증하는 TLS에서는 브라우저가 인증서에 포함된 서버 공개키로 Key Share가 포함된 키 교환 정보의 서명을 검증합니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 103,
+          "answerLine": 104,
+          "claims": []
+        },
+        {
+          "index": 20,
+          "question": "ECDHE에서 인증서에 포함된 공개키와 Key Share로 교환하는 공개키는 어떤 차이가 있나요?",
+          "answer": "인증서에 포함된 서버 공개키는 핸드셰이크 서명을 검증하는 데 쓰이고, Key Share는 공유 비밀값을 계산하는 데 쓰이는 임시 공개키입니다.\n연결마다 독립적인 임시 키를 사용하고 사용이 끝난 키와 관련 비밀값을 제거하면, 장기 인증용 개인키가 나중에 유출되더라도 과거 통신의 기밀성을 보호할 수 있습니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 108,
+          "answerLine": 109,
+          "claims": []
+        },
+        {
+          "index": 21,
+          "question": "ECDHE의 임시 개인키가 유출되더라도 Forward Secrecy를 통해 해당 연결을 보호할 수 있나요?",
+          "answer": "Forward Secrecy는 장기 개인키가 유출되더라도 과거 통신의 기밀성을 보호하는 특성입니다.\n특정 연결의 임시 개인키가 유출되면 공격자는 상대방의 공개키를 이용하여 해당 연결의 공유 비밀값을 계산할 수 있습니다.\n다만 연결마다 독립적인 임시 키를 사용하므로 다른 연결의 공유 비밀값까지 노출되는 것은 아닙니다.\n",
+          "file": "content/scenes/tcp-ip/https/quiz.ko.yaml",
+          "questionLine": 113,
+          "answerLine": 114,
+          "claims": []
+        }
+      ],
+      "latencyMs": 17046,
+      "usage": {
+        "inputTokens": 9060,
+        "outputTokens": 956,
+        "totalTokens": 10016
+      }
+    }
+  ],
+  "metrics": {
+    "totalQuizzes": 22,
+    "quizzesWithFindings": 4,
+    "totalClaims": 4,
+    "partiallySupported": 1,
+    "unsupported": 1,
+    "contradicted": 2,
+    "latencyMs": 17046,
+    "usage": {
+      "inputTokens": 9060,
+      "outputTokens": 956,
+      "totalTokens": 10016
+    }
+  },
+  "cost": {
+    "currency": "USD",
+    "inputUsdPerMillion": 2,
+    "outputUsdPerMillion": 10,
+    "estimatedUsd": 0.02768
+  }
+}
