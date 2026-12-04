@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises"
 
-import type { DecisionsFile, QuizEvidenceRun } from "./contracts.ts"
+import { quizReviewKey, reportedFindings, type DecisionsFile, type QuizEvidenceRun } from "./contracts.ts"
 import { calculateDecisionMetrics } from "./metrics.ts"
 
 /** 과거 Run에도 새 Quiz 지표를 표시할 수 있도록 분석 결과에서 보완한다. */
@@ -10,9 +10,7 @@ function quizReviewMetrics(run: QuizEvidenceRun) {
     total: run.metrics.totalQuizzes ?? quizzes.length,
     requiringReview:
       run.metrics.quizzesWithFindings ??
-      quizzes.filter((quiz) =>
-        quiz.claims.some((claim) => claim.status !== "supported")
-      ).length,
+      quizzes.filter((quiz) => reportedFindings(quiz).length > 0).length,
   }
 }
 
@@ -27,9 +25,23 @@ export async function renderReportViewer(
   )
   const data = {
     latestRunId,
-    runs: runs.map((run) => ({ run, quizMetrics: quizReviewMetrics(run) })),
-    decisions: decisions.findings,
-    decisionMetrics: calculateDecisionMetrics(decisions),
+    runs: runs.map((run) => ({
+      run: {
+        ...run,
+        analyses: run.analyses.map((scene) => ({
+          ...scene,
+          quizzes: scene.quizzes.map(({ claims, ...quiz }) => ({
+            ...quiz,
+            findings: reportedFindings({ claims, ...quiz }),
+            reviewKey: quizReviewKey({ sceneId: scene.sceneId, quizIndex: quiz.index }),
+          })),
+        })),
+      },
+      quizMetrics: quizReviewMetrics(run),
+      quizReviews: decisions.quizReviews?.[run.id] ?? {},
+      decisionMetrics: calculateDecisionMetrics(run, decisions),
+    })),
+    legacyDecisions: decisions.findings,
   }
   // JSON 안의 문장이 script 요소를 닫지 못하도록 '<'를 JSON escape한다.
   const json = JSON.stringify(data).replaceAll("<", "\\u003c")

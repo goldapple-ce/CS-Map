@@ -79,7 +79,7 @@ npm run quiz:inspect -- --scene https --provider exact-match
 npm run quiz:report
 ```
 
-Finding을 펼쳐 **채택** 또는 **기각**을 누르면 판단이 즉시 저장된다. 어느 쪽이든 메모는 선택이다. 새로 검사한 결과를 보려면 브라우저를 새로고침한다. 리포트를 다 봤으면 터미널에서 Ctrl+C로 종료한다.
+문항을 펼치면 지적한 구간과 근거, 수정 제안을 함께 볼 수 있다. 여러 지적이 있어도 **채택** 또는 **기각**은 실행별 문항에 한 번만 저장하고, 일부 지적만 맞는 경우 등은 메모에 남길 수 있다. 새로 검사한 결과를 보려면 브라우저를 새로고침한다. 리포트를 다 봤으면 터미널에서 Ctrl+C로 종료한다.
 
 평가는 저장된 Run과 고정 Ground Truth를 명시한다. `verification`이 `human-verified`가 아닌 Fixture 결과는 사람이 검증한 정답률로 주장하지 않는다.
 

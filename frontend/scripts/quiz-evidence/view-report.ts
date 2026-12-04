@@ -5,10 +5,9 @@ import { z } from "zod"
 
 import { authorDecisionSchema } from "./contracts.ts"
 import {
-  issueFindingIds,
   readReportStore,
   readRun,
-  reviewFinding,
+  reviewQuiz,
   writeDecisions,
 } from "./history.ts"
 import { calculateDecisionMetrics } from "./metrics.ts"
@@ -21,7 +20,8 @@ const origin = `http://${host}`
 const repositoryRoot = path.resolve(process.cwd(), "..")
 const reviewSchema = z.strictObject({
   runId: z.string().regex(/^[A-Za-z0-9_-]+$/u),
-  findingId: z.string().min(1),
+  sceneId: z.string().min(1),
+  quizIndex: z.number().int().min(0),
   decision: authorDecisionSchema,
   note: z.string().trim().max(1000).optional(),
 })
@@ -75,24 +75,27 @@ async function saveReview(request: IncomingMessage, response: ServerResponse) {
     return
   }
 
-  const { runId, findingId, decision, note } = parsed.data
+  const { runId, sceneId, quizIndex, decision, note } = parsed.data
   const save = pendingReview.then(async () => {
     const { paths, index, decisions } = await readReportStore(repositoryRoot)
     const run = index.runs.some(({ id }) => id === runId)
       ? await readRun(paths, runId)
       : undefined
-    if (!run || !issueFindingIds(run).has(findingId)) {
-      json(response, 404, { error: "이 실행에서 해당 Finding을 찾을 수 없어요." })
+    if (!run) {
+      json(response, 404, { error: "해당 검사 실행을 찾을 수 없어요." })
       return
     }
 
-    const review = reviewFinding(decisions, findingId, {
+    const review = reviewQuiz(decisions, run, { sceneId, quizIndex }, {
       decision,
       note,
-      sourceRunId: runId,
     })
+    if (!review) {
+      json(response, 404, { error: "이 실행에서 검토할 문항을 찾을 수 없어요." })
+      return
+    }
     await writeDecisions(paths, decisions)
-    json(response, 200, { review, decisionMetrics: calculateDecisionMetrics(decisions) })
+    json(response, 200, { review, decisionMetrics: calculateDecisionMetrics(run, decisions) })
   })
   pendingReview = save.catch(() => {})
   await save

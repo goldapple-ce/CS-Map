@@ -9,7 +9,7 @@ import {
 } from "./contracts.ts"
 
 // 분석 프롬프트의 변경 이력을 관리하기 위한 버전
-export const PROMPT_VERSION = "quiz-evidence-v8"
+export const PROMPT_VERSION = "quiz-evidence-v9"
 
 // API에는 공통 계약의 응답 구조만 전달하고 길이·범위는 코드에서 검사한다.
 const analysisJsonSchema = z.toJSONSchema(providerAnalysisSchema, {
@@ -18,6 +18,7 @@ const analysisJsonSchema = z.toJSONSchema(providerAnalysisSchema, {
     delete jsonSchema.minLength
     delete jsonSchema.minimum
     delete jsonSchema.maximum
+    delete jsonSchema.minItems
   },
 })
 
@@ -27,10 +28,10 @@ function prompt(input: SceneEvidencePackage) {
     "documents만 근거로 quizzes의 모든 answer가 실제로 주장하는 사실을 확인하세요. 설명에 직접 나오거나 자연스럽게 도출되는 주장은 근거가 있는 것으로 보세요.",
     "설명에 있는 추가 내용이 답변에 없다는 이유만으로 문제를 보고하지 마세요. 단, 생략 때문에 답변이 실제로 더 강하거나 넓은 주장을 하면 그 주장에 근거가 있는지 확인하세요.",
     "핵심 결론은 뒷받침되지만 답변이 밝히거나 함축하는 중요한 원인·조건·비교·수치·보장에 근거가 없으면 partially-supported, 주장에 근거가 없으면 unsupported, 설명과 직접 충돌하면 contradicted로 판정하세요. ‘목표’라는 표현만으로 보장 여부를 단정하지 마세요.",
-    "정답 전체를 나누지 말고 중요한 문제가 있는 구간만 findings에 한 번씩 넣으세요. 보고할 문제가 없으면 빈 배열을 반환하세요.",
-    "quizIndex에는 해당 퀴즈의 index를 넣으세요. text에는 answer에서 문제를 특정할 수 있는 연속된 구간을 그대로 복사하세요. 같은 구간이 반복되면 한 곳만 일치하도록 앞뒤 문구를 포함하세요.",
+    "답변 전체를 먼저 읽고, 검토할 문제가 있는 문항만 quizzes에 넣으세요. quizIndex마다 항목을 하나만 만드세요. 답변을 주장별로 쪼개지 말고, 독립적으로 고쳐야 하는 문제만 같은 문항의 findings에 하나씩 넣으세요. 보고할 문항이 없으면 quizzes를 빈 배열로 반환하세요.",
+    "quizIndex에는 해당 퀴즈의 index를 넣으세요. 각 finding의 text에는 answer에서 문제를 특정할 수 있는 연속된 구간을 그대로 복사하세요. 한 곳에만 일치하도록 필요한 앞뒤 문구를 포함하세요.",
     "evidence의 file은 입력에 있는 문서, quote는 그 문서의 원문을 사용하세요. partially-supported와 contradicted는 근거를 한 건 이상 인용하고, unsupported는 근거가 없으면 빈 배열을 반환하세요.",
-    "reason에는 어떤 근거가 부족하거나 무엇이 설명과 충돌하는지 한 문장으로 쓰세요.",
+    "reason에는 무엇이 문제인지, suggestion에는 어디를 어떻게 고치면 좋을지 각각 한국어 한 문장으로 쓰세요. 본문 보강은 입력에서 확인할 수 있는 문서명과 소제목 또는 기준 문장을, 답변 수정은 바꿀 부분을 짚으세요. 정확한 위치를 확인할 수 없으면 문서나 답변 수준까지만 제안하고, 없는 제목이나 확인되지 않은 사실은 지어내지 마세요.",
     JSON.stringify(input),
   ].join("\n\n")
 }
@@ -141,7 +142,7 @@ export class OpenAiAnalysisProvider implements AnalysisProvider {
 export class ExactMatchProvider implements AnalysisProvider {
   async analyze(input: SceneEvidencePackage): Promise<ProviderResult> {
     const started = performance.now()
-    const findings: ProviderAnalysis["findings"] = input.quizzes
+    const quizzes: ProviderAnalysis["quizzes"] = input.quizzes
       .filter(
         (quiz) =>
           !input.documents.some((document) =>
@@ -150,13 +151,18 @@ export class ExactMatchProvider implements AnalysisProvider {
       )
       .map((quiz) => ({
         quizIndex: quiz.index,
-        text: quiz.answer,
-        status: "unsupported",
-        reason: "제공된 설명에 답변 전체와 그대로 일치하는 구간이 없습니다.",
-        evidence: [],
+        findings: [
+          {
+            text: quiz.answer,
+            status: "unsupported",
+            reason: "제공된 설명에 답변 전체와 그대로 일치하는 구간이 없습니다.",
+            evidence: [],
+            suggestion: "답변이 설명으로 뒷받침되는지 원문을 직접 대조해 보세요.",
+          },
+        ],
       }))
     return {
-      analysis: { findings },
+      analysis: { quizzes },
       provider: "exact-match",
       model: "deterministic-v2",
       latencyMs: Math.round(performance.now() - started),

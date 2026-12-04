@@ -37,7 +37,7 @@
     .badge { color: var(--status-text, var(--accent)); background: var(--status-bg, var(--accent-soft)); border-radius: 999px; padding: 2px 8px; font-size: .8rem; }
     .quiz-needs-review { background: #fff9e9; border-color: #dcb565; box-shadow: inset 3px 0 #dcb565; }
     .quiz-needs-review > summary > .badge { color: #674800; background: #fff0c2; margin-inline-start: 4px; white-space: nowrap; }
-    .claim { border-inline-start: 4px solid var(--status-edge, var(--border)); }
+    .finding { border-inline-start: 4px solid var(--status-edge, var(--border)); margin-block: 16px; padding-inline-start: 12px; }
     .supported { --status-text: #16603c; --status-bg: #e5f7ed; --status-edge: #32966b; }
     .partially-supported { --status-text: #674800; --status-bg: #fff3c7; --status-edge: #bb8517; }
     .unsupported { --status-text: #843818; --status-bg: #ffeadb; --status-edge: #cc622e; }
@@ -101,22 +101,30 @@
       return value === null ? "N/A" : `${(value * 100).toFixed(1)}%`
     }
 
-    function authorLabel(author) {
-      const label = author?.decision === "accepted"
+    function decisionLabel(author) {
+      return author?.decision === "accepted"
         ? "채택"
         : author?.decision === "rejected" ? "기각" : "미검토"
-      return [label, author?.note].filter(Boolean).join(" · ")
     }
 
-    function updateDecisionMetrics(metrics) {
-      data.decisionMetrics = metrics
-      for (const value of report.querySelectorAll("[data-decision-rate]")) {
-        value.textContent = percent(metrics[value.dataset.decisionRate])
+    function authorLabel(author) {
+      return [decisionLabel(author), author?.note].filter(Boolean).join(" · ")
+    }
+
+    function updateDecisionMetrics(entry, metrics) {
+      entry.decisionMetrics = metrics
+      const panel = report.querySelector("[data-run-id]")
+      if (panel?.dataset.runId !== entry.run.id) return
+      for (const value of panel.querySelectorAll("[data-decision-metric]")) {
+        const key = value.dataset.decisionMetric
+        value.textContent = key.endsWith("Rate") ? percent(metrics[key]) : String(metrics[key])
       }
     }
 
-    function renderReview(findingId, runId, author, authorValue) {
+    function renderReview(entry, sceneId, quiz, badge) {
+      const author = entry.quizReviews[quiz.reviewKey]
       const fields = element("fieldset", undefined, "review")
+      const authorValue = element("p", authorLabel(author), "meta")
       const note = element("textarea")
       note.rows = 2
       note.maxLength = 1000
@@ -131,7 +139,7 @@
       actions.append(accepted, rejected)
       const status = element("p", undefined, "meta")
       status.setAttribute("role", "status")
-      fields.append(element("legend", "작성자 검토"), noteLabel, actions, status)
+      fields.append(element("legend", "문항 검토"), authorValue, noteLabel, actions, status)
 
       async function save(decision) {
         fields.disabled = true
@@ -142,8 +150,9 @@
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
-              runId,
-              findingId,
+              runId: entry.run.id,
+              sceneId,
+              quizIndex: quiz.index,
               decision,
               note: note.value,
             }),
@@ -154,10 +163,11 @@
             status.textContent = result.error ?? "저장하지 못했어요."
             return
           }
-          data.decisions[findingId] = result.review
+          entry.quizReviews[quiz.reviewKey] = result.review
           authorValue.textContent = authorLabel(result.review)
+          badge.textContent = decisionLabel(result.review)
           note.value = result.review.note ?? ""
-          updateDecisionMetrics(result.decisionMetrics)
+          updateDecisionMetrics(entry, result.decisionMetrics)
           status.textContent = "저장했어요."
         } catch {
           status.setAttribute("data-error", "")
@@ -172,41 +182,32 @@
       return fields
     }
 
-    function renderClaim(claim, runId) {
-      const group = details()
-      group.className = `claim ${claim.status}`
-      group.firstElementChild.append(element("span", claim.status, "badge"), ` ${claim.text}`)
-
-      const facts = element("dl")
-      const finding = element("dd")
-      finding.append(element("code", claim.id))
-      const author = Object.hasOwn(data.decisions, claim.id) ? data.decisions[claim.id] : undefined
-      facts.append(element("dt", "Finding"), finding)
-      if (claim.reason) {
-        facts.append(element("dt", "AI reason"), element("dd", claim.reason, "excerpt"))
-      }
-      const authorValue = element("dd", authorLabel(author), "excerpt")
-      facts.append(element("dt", "Author"), authorValue)
+    function renderFinding(finding) {
+      const group = element("section", undefined, `finding ${finding.status}`)
+      group.append(element("span", finding.status, "badge"), element("blockquote", finding.text))
+      if (finding.reason) group.append(labelled("왜 문제인가: ", finding.reason))
+      if (finding.suggestion) group.append(labelled("개선 제안: ", finding.suggestion))
 
       const evidence = element("ul")
-      if (claim.evidence.length === 0) evidence.append(element("li", "근거 없음"))
-      for (const item of claim.evidence) {
+      for (const item of finding.evidence) {
         const line = element("li")
         line.append(element("code", `${item.file}:${item.line}`))
         if (item.heading) line.append(` · ${item.heading}`)
         line.append(element("blockquote", item.quote))
         evidence.append(line)
       }
-      group.append(facts, evidence)
-      if (claim.status !== "supported") {
-        group.append(renderReview(claim.id, runId, author, authorValue))
+      if (evidence.childElementCount) group.append(element("strong", "원문 근거"), evidence)
+
+      if (Object.hasOwn(data.legacyDecisions, finding.id)) {
+        group.append(labelled("이전 지적 검토: ", authorLabel(data.legacyDecisions[finding.id])))
       }
       return group
     }
 
-    function renderRun({ run, quizMetrics }) {
+    function renderRun(entry) {
+      const { run, quizMetrics, decisionMetrics } = entry
       const info = element("section", undefined, "card")
-      const { acceptanceRate, rejectionRate } = data.decisionMetrics
+      info.dataset.runId = run.id
       const hasSupportedCount = typeof run.metrics.supported === "number"
       const metrics = element("div", undefined, "metrics")
       const values = [
@@ -216,14 +217,16 @@
         ["Partial", run.metrics.partiallySupported, "partially-supported"],
         ["Unsupported", run.metrics.unsupported, "unsupported"],
         ["Contradicted", run.metrics.contradicted, "contradicted"],
-        ["Acceptance", percent(acceptanceRate)],
-        ["Rejection", percent(rejectionRate)],
+        ["채택 문항", decisionMetrics.accepted, undefined, "accepted"],
+        ["기각 문항", decisionMetrics.rejected, undefined, "rejected"],
+        ["미검토 문항", decisionMetrics.pending, undefined, "pending"],
+        ["채택률", percent(decisionMetrics.acceptanceRate), undefined, "acceptanceRate"],
+        ["기각률", percent(decisionMetrics.rejectionRate), undefined, "rejectionRate"],
       ]
-      for (const [name, value, status] of values) {
+      for (const [name, value, status, decisionKey] of values) {
         const metric = element("div", undefined, status ? `metric ${status}` : "metric")
         const metricValue = element("span", value)
-        if (name === "Acceptance") metricValue.dataset.decisionRate = "acceptanceRate"
-        if (name === "Rejection") metricValue.dataset.decisionRate = "rejectionRate"
+        if (decisionKey) metricValue.dataset.decisionMetric = decisionKey
         metric.append(element("strong", name), element("br"), metricValue)
         metrics.append(metric)
       }
@@ -238,11 +241,6 @@
         const group = details(scene.sceneId, true)
         for (const quiz of scene.quizzes) {
           const question = details(`Quiz ${quiz.index + 1}: ${quiz.question}`)
-          const findingCount = quiz.claims.filter((claim) => claim.status !== "supported").length
-          if (findingCount > 0) {
-            question.classList.add("quiz-needs-review")
-            question.firstElementChild.append(" ", element("span", `검토 ${findingCount}건`, "badge"))
-          }
           const source = element("p")
           source.append(
             element("strong", "Source: "),
@@ -250,8 +248,16 @@
             ` · answer line ${quiz.answerLine}`,
           )
           question.append(source, labelled("Answer: ", quiz.answer))
-          if (quiz.claims.length === 0) question.append(element("p", "보고된 문제 없음", "meta"))
-          for (const claim of quiz.claims) question.append(renderClaim(claim, run.id))
+          if (quiz.findings.length) {
+            const author = entry.quizReviews[quiz.reviewKey]
+            const badge = element("span", author ? decisionLabel(author) : "검토 필요", "badge")
+            question.classList.add("quiz-needs-review")
+            question.firstElementChild.append(" ", badge)
+            for (const finding of quiz.findings) question.append(renderFinding(finding))
+            question.append(renderReview(entry, scene.sceneId, quiz, badge))
+          } else {
+            question.append(element("p", "보고된 문제 없음", "meta"))
+          }
           group.append(question)
         }
         report.append(group)

@@ -143,7 +143,7 @@ async function main() {
 
   // 실행 정보, 분석 결과, 평가 지표 및 예상 비용을 하나의 객체로 구성
   const run: QuizEvidenceRun = {
-    version: 1,
+    version: 2,
     id: runId(createdAt, sceneIds),
     createdAt,
     commitSha: await commitSha(repositoryRoot),

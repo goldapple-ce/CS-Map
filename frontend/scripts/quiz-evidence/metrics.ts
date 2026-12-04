@@ -1,9 +1,11 @@
 import type {
   DecisionsFile,
   ProviderUsage,
+  QuizEvidenceRun,
   RunMetrics,
   SceneAnalysis,
 } from "./contracts.ts"
+import { quizReviewKey, reportedFindings } from "./contracts.ts"
 
 /**
  * 두 분석 결과의 토큰 사용량을 합산한다.
@@ -28,24 +30,18 @@ function addUsage(left: ProviderUsage, right: ProviderUsage): ProviderUsage {
 export function calculateRunMetrics(
   analyses: readonly SceneAnalysis[]
 ): RunMetrics {
-  const quizzes = analyses.flatMap((scene) => scene.quizzes)
-
-  const findings = quizzes
-    .flatMap((quiz) => quiz.claims)
-    .filter((claim) => claim.status !== "supported")
+  const quizFindings = analyses.flatMap((scene) => scene.quizzes.map(reportedFindings))
+  const findings = quizFindings.flat()
 
   const count = (status: string) =>
     findings.filter((finding) => finding.status === status).length
 
   return {
     // 전체 퀴즈와 하나 이상의 Finding이 있어 검토가 필요한 퀴즈 수
-    totalQuizzes: quizzes.length,
-    quizzesWithFindings: quizzes.filter((quiz) =>
-      quiz.claims.some((claim) => claim.status !== "supported")
-    ).length,
+    totalQuizzes: quizFindings.length,
+    quizzesWithFindings: quizFindings.filter((list) => list.length > 0).length,
 
-    // 기존 Run JSON 필드명은 유지하되 새 실행에서는 Finding만 센다.
-    totalClaims: findings.length,
+    totalFindings: findings.length,
 
     // 근거가 부분적으로 충족된 주장 수
     partiallySupported: count("partially-supported"),
@@ -67,16 +63,22 @@ export function calculateRunMetrics(
   }
 }
 
-/** 작성자가 검토한 Finding의 채택·기각 건수와 비율을 계산한다. */
-export function calculateDecisionMetrics(decisions: DecisionsFile) {
-  const values = Object.values(decisions.findings)
-  const accepted = values.filter((item) => item.decision === "accepted").length
-  const rejected = values.filter((item) => item.decision === "rejected").length
+/** 이 Run에서 지적이 나온 문항에 대한 작성자 검토만 집계한다. */
+export function calculateDecisionMetrics(run: QuizEvidenceRun, decisions: DecisionsFile) {
+  const reviews = decisions.quizReviews?.[run.id]
+  const values = run.analyses.flatMap((scene) =>
+    scene.quizzes
+      .filter((quiz) => reportedFindings(quiz).length > 0)
+      .map((quiz) => reviews?.[quizReviewKey({ sceneId: scene.sceneId, quizIndex: quiz.index })])
+  )
+  const accepted = values.filter((item) => item?.decision === "accepted").length
+  const rejected = values.filter((item) => item?.decision === "rejected").length
   const reviewed = accepted + rejected
 
   return {
     accepted,
     rejected,
+    pending: values.length - reviewed,
     acceptanceRate: reviewed === 0 ? null : accepted / reviewed,
     rejectionRate: reviewed === 0 ? null : rejected / reviewed,
   }

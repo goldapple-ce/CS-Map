@@ -26,6 +26,7 @@ async function main() {
     `${JSON.stringify(
       {
         fixtureVersion: groundTruth.fixtureVersion,
+        unit: "quiz",
         verification: groundTruth.verification,
         claimableAsHumanGroundTruth:
           groundTruth.verification === "human-verified" &&

@@ -5,10 +5,12 @@ import { promisify } from "node:util"
 
 import type {
   DecisionsFile,
-  FindingDecision,
+  AuthorReview,
   QuizEvidenceRun,
+  QuizReviewTarget,
   ReportIndex,
 } from "./contracts.ts"
+import { quizReviewKey, reportedFindings } from "./contracts.ts"
 
 // 콜백 기반의 execFile을 Promise 기반으로 변환
 const execFileAsync = promisify(execFile)
@@ -64,7 +66,7 @@ export async function readReportStore(repositoryRoot: string) {
     runs: [],
   })
 
-  // 발견 사항에 대한 작성자 판단 조회
+  // 문항 검토와 기존 지적별 판단을 조회
   const decisions = await readJson<DecisionsFile>(paths.decisions, {
     version: 1,
     findings: {},
@@ -91,22 +93,6 @@ export async function readRun(paths: ReportPaths, runId: string) {
   return readJson<QuizEvidenceRun | undefined>(
     path.join(paths.runs, `${runId}.json`),
     undefined
-  )
-}
-
-/**
- * 분석 결과에서 근거를 충분히 충족하지 못한 주장들의 식별자를 수집한다.
- * supported를 제외한 모든 판정 상태를 발견 사항으로 취급한다.
- */
-export function issueFindingIds(run: QuizEvidenceRun) {
-  return new Set(
-    run.analyses.flatMap((scene) =>
-      scene.quizzes.flatMap((quiz) =>
-        quiz.claims
-          .filter((claim) => claim.status !== "supported")
-          .map((claim) => claim.id)
-      )
-    )
   )
 }
 
@@ -162,7 +148,7 @@ export async function persistRun(
 }
 
 /**
- * 발견 사항에 대한 작성자 판단을 JSON 파일로 저장한다.
+ * 작성자 검토를 JSON 파일로 저장한다.
  */
 export async function writeDecisions(
   paths: ReportPaths,
@@ -171,25 +157,32 @@ export async function writeDecisions(
   await atomicJson(paths.decisions, decisions)
 }
 
-/** 지정된 발견 사항에 대한 작성자 판단을 기록한다. */
-export function reviewFinding(
+/** 지정된 Run의 검토 대상 문항에 작성자 판단을 기록한다. */
+export function reviewQuiz(
   decisions: DecisionsFile,
-  findingId: string,
+  run: QuizEvidenceRun,
+  target: QuizReviewTarget,
   update: {
-    decision: FindingDecision["decision"]
+    decision: AuthorReview["decision"]
     note?: string
-    sourceRunId?: string
     now?: string
   }
 ) {
-  const previous = decisions.findings[findingId]
-  const next: FindingDecision = {
+  const quiz = run.analyses
+    .find((scene) => scene.sceneId === target.sceneId)
+    ?.quizzes.find((item) => item.index === target.quizIndex)
+  if (!quiz || !reportedFindings(quiz).length) return undefined
+
+  const reviews = (decisions.quizReviews ??= {})
+  const runReviews = (reviews[run.id] ??= {})
+  const key = quizReviewKey(target)
+  const previous = runReviews[key]
+  const next: AuthorReview = {
     decision: update.decision,
     note: (update.note ?? previous?.note) || undefined,
-    sourceRunId: update.sourceRunId ?? previous?.sourceRunId,
     decidedAt: update.now ?? new Date().toISOString(),
   }
 
-  decisions.findings[findingId] = next
+  runReviews[key] = next
   return next
 }

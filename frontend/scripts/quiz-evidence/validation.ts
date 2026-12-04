@@ -74,22 +74,23 @@ export function validateAnalysis(
 ): SceneAnalysis {
   const parsed: ProviderAnalysis = providerAnalysisSchema.parse(raw)
   const quizIndexes = new Set(input.quizzes.map((quiz) => quiz.index))
-  const byIndex = new Map<number, ProviderAnalysis["findings"]>()
-  for (const finding of parsed.findings) {
-    if (!quizIndexes.has(finding.quizIndex)) {
+  const byIndex = new Map<number, ProviderAnalysis["quizzes"][number]["findings"]>()
+  for (const { quizIndex, findings } of parsed.quizzes) {
+    if (!quizIndexes.has(quizIndex)) {
       throw new Error(
-        `Unknown Quiz ${finding.quizIndex + 1} in ${input.sceneId}`
+        `Unknown Quiz ${quizIndex + 1} in ${input.sceneId}`
       )
     }
-    const findings = byIndex.get(finding.quizIndex)
-    if (findings) findings.push(finding)
-    else byIndex.set(finding.quizIndex, [finding])
+    if (byIndex.has(quizIndex)) {
+      throw new Error(`Duplicate Quiz ${quizIndex + 1} in ${input.sceneId}`)
+    }
+    byIndex.set(quizIndex, findings)
   }
 
   // 보고된 문제가 없는 문항도 전체 검사 대상 문항 수에 포함한다.
   const quizzes = input.quizzes.map((source) => {
     const spans = new Set<string>()
-    const claims = (byIndex.get(source.index) ?? []).map((finding) => {
+    const findings = (byIndex.get(source.index) ?? []).map((finding) => {
       const { sourceStart, sourceEnd } = findingSpan(
         source.answer,
         finding.text,
@@ -129,6 +130,7 @@ export function validateAnalysis(
         text: finding.text,
         status: finding.status,
         reason: finding.reason,
+        suggestion: finding.suggestion,
         evidence: finding.evidence.map((item) =>
           validateEvidence(input, item.file, item.quote)
         ),
@@ -142,7 +144,7 @@ export function validateAnalysis(
       file: source.file,
       questionLine: source.questionLine,
       answerLine: source.answerLine,
-      claims: claims.sort((left, right) => left.sourceStart - right.sourceStart),
+      findings: findings.sort((left, right) => left.sourceStart - right.sourceStart),
     }
   })
 

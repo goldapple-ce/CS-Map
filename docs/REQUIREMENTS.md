@@ -157,10 +157,10 @@ Root Scene은 브라우저에서 서버까지 이어지는 전체 흐름을 보�
 - 작성자는 특정 Scene을 기본 단위로 Quiz Answer에서 현재 Scene 설명으로 뒷받침되지 않거나 모순되는 구간을 찾을 수 있다.
 - 전체 콘텐츠 검사는 비용을 예측할 수 있도록 명시적인 전체 실행에서만 허용한다.
 - 근거 범위는 같은 Scene의 Scene 설명, Topic·설명 가능한 Area Markdown과 Topic Inline Description으로 제한하며 Child Scene과 다른 Scene은 포함하지 않는다.
-- AI는 발견한 문제 구간만 `partially-supported`, `unsupported`, `contradicted`로 반환한다. 보고가 없는 Quiz는 문제가 보고되지 않았다는 뜻이며, 근거 충족을 보증하지 않는다. 콘텐츠 오류를 자동 확정하거나 원본 콘텐츠를 수정하지 않는다.
+- AI는 Quiz Answer 전체를 읽고, 검토할 문항별로 실제 문제를 묶어 반환한다. 독립적인 문제는 한 문항에 여러 건 있을 수 있다. 각 지적에는 판정 유형(`partially-supported`, `unsupported`, `contradicted`), 문제 구간, 이유, 근거와 구체적인 개선 제안을 담는다. 보고가 없는 Quiz는 문제가 보고되지 않았다는 뜻이며, 근거 충족을 보증하지 않는다. 콘텐츠 오류를 자동 확정하거나 원본 콘텐츠를 수정하지 않는다.
 - 프로그램은 AI가 인용한 문제 구간을 원본 Answer에서 찾아 위치를 계산하고, 허용 파일과 인용 원문을 검증해 실제 Line과 Heading을 계산한다. 입력에 없는 참조는 거부한다.
-- 실행 결과는 AI 판정과 근거를 저장한다. 작성자는 리포트에서 실제 문제를 채택하거나 오탐을 기각할 수 있다. 작성자의 판단과 선택 메모는 검사 결과와 별도로 저장한다.
-- Report는 전체 → Scene → Quiz → Finding 순서로 내려가며 전체 Quiz 중 검토가 필요한 Quiz 수, Finding 판정별 건수와 작성자 채택·기각 비율을 표시한다. 보고된 문제 수를 전체 Answer의 근거 충족률로 해석하지 않는다.
+- 실행 결과는 AI 판정과 근거를 저장한다. 작성자는 한 실행의 검토 대상 문항마다 채택·기각과 선택 메모를 한 번 남긴다. 작성자의 판단은 검사 결과와 별도로 저장한다.
+- Report는 전체 → Scene → Quiz 순서로 보여준다. 문항을 펼치면 그 문항의 지적과 개선 제안을 함께 볼 수 있다. 검토 후보와 작성자의 채택·기각·미검토는 지적 건수와 별도로 문항당 한 번 센다.
 - Provider Key와 Model 설정은 로컬 Node.js 작성 도구의 환경 변수에서만 읽으며 Browser Bundle, Log와 Report에 포함하지 않는다.
 - 의미 판정 Finding은 Report-only 결과이고 기존 Content Build와 배포 성공 여부를 바꾸지 않는다. Provider·Schema·Report 실행 실패는 도구 실행 실패로 보고한다.
 - 고정 Fixture 평가는 개발·중간 검증·Holdout을 분리하며, 사용자 확인 전 Ground Truth를 사람이 검증한 결과라고 표시하지 않는다.

@@ -315,12 +315,12 @@ Scene별 생성 데이터 + 생성된 출처 정보
 - Content Build는 근거 파일명과 질문·답변의 원본 줄 번호를 검사 전용 생성물에 남긴다. 이미지 URL 변환이 있었던 Markdown의 원문과 미게시 Scene 검사에 필요한 데이터도 이 생성물에 담는다. 브라우저는 검사 전용 생성물을 가져오지 않는다.
 - `--all`의 대상은 검사 전용 생성물에서 찾는다. 각 분석 Package에는 지정한 Scene의 Quiz와 설명만 포함한다. 원본 경로는 리포트에 표시할 문자열이고 검사 단계에서 파일을 여는 데 사용하지 않는다.
 - Provider 경계는 `AnalysisProvider`로 분리한다. OpenAI Adapter는 Responses API Structured Outputs와 `store: false`를 사용해 작성 콘텐츠가 API 응답 저장 대상으로 남지 않게 하며, 결정적 Exact-match Provider는 Network 없이 계약·Report 흐름을 확인한다.
-- Provider는 전체 Quiz를 읽되 발견한 문제만 `findings`로 반환한다. Finding은 Quiz 번호, 실제 Answer의 연속된 구간, 판정 상태, 한 문장의 판정 이유와 인용 근거를 담는다. 문제 없는 구간은 분리하거나 저장할 필요가 없다.
-- Validator는 알려진 Quiz인지와 같은 문제 구간이 중복되지 않았는지 확인한다. Answer 내 위치는 AI에게 받지 않고 인용된 문자열을 원본에서 찾아 계산하며, 허용된 근거 파일과 인용문을 확인해 Line·Heading을 산출한다. 이전 Run은 기존 Claim 형식으로 계속 조회한다.
+- Provider는 답변을 Claim으로 분할하지 않는다. 검토할 퀴즈만 `quizzes`로 반환하고, 독립적인 문제는 해당 문항의 `findings`에 모두 넣는다. Finding에는 문제 구간, 판정 유형, 이유, 원문 근거와 개선 제안을 담는다.
+- Validator는 Quiz 번호·문제 구간의 중복을 막는다. Answer 내 위치는 AI에게 받지 않고 인용된 문자열을 원본에서 찾아 계산하며, 허용된 근거 파일과 인용문을 확인해 Line·Heading을 산출한다. 새 Run은 문항별 `findings`를 저장하며, 이전 Run의 `claims`와 작성자 판단은 그대로 읽는다.
 - Finding ID는 Scene, Question, 판정 상태와 Answer Span·원문 Fingerprint로 만든다.
 - `reports/quiz-evidence/runs`의 JSON이 Source of Truth다. `npm run quiz:report`는 이력과 작성자 판단을 읽어 루프백 주소에서만 HTML 리포트를 제공한다. 뷰어는 기본으로 최신 실행을 표시하고, 실행 목록에서 과거 기록을 열 수 있다. 전체 Source, Prompt, Secret과 Binary는 저장하지 않는다.
-- `index.json`은 Scene별 최신 Run을 가리킨다. 리포트는 해당 Run에 있는 Finding인지 확인한 뒤 작성자의 채택·기각과 선택 메모를 Finding ID 기반의 `decisions.json`에 저장한다. 저장 후 리포트의 채택·기각 비율을 바로 갱신한다. 검토는 AI를 호출하지 않으며, 검사도 작성자 판단을 바꾸지 않는다.
-- 평가 Runner는 고정 Ground Truth의 Scene·Quiz·기대 상태와 겹치는 Answer Span을 Matching 기준으로 사용한다. Evidence 위치는 기대 파일의 Top-1·Top-3 포함 여부로 별도 계산한다.
+- `index.json`은 Scene별 최신 Run을 가리킨다. 리포트는 해당 Run의 검토 대상 문항인지 확인한 뒤 작성자의 채택·기각과 선택 메모를 Run ID·Scene ID·문항 번호로 `decisions.json`에 저장한다. 비율은 현재 Run에서 판단한 문항으로 계산한다. 이전 Finding별 판단은 이력으로 보존하되 문항 판단으로 자동 합치지 않는다. 검토는 AI를 호출하지 않으며, 검사도 작성자 판단을 바꾸지 않는다.
+- 평가 Runner는 고정 Ground Truth와 비교해 Precision·Recall·F1을 문항 단위로 계산한다. 같은 Scene·Quiz에서 기대 유형과 겹치는 Answer Span을 하나 이상 맞히면 문항을 한 번 정탐으로 센다. 한 문항 안의 다른 문제까지 모두 맞혔다는 뜻은 아니다. Evidence 위치는 기대 파일의 Top-1·Top-3 포함 여부로 별도 계산한다.
 - `OPENAI_API_KEY`, `QUIZ_EVIDENCE_MODEL`과 선택적 비용 단가는 로컬 Node Process 환경 변수에서만 읽고 생성 Frontend와 Browser Bundle에 전달하지 않는다.
 
 ## 현재 결정과 예외

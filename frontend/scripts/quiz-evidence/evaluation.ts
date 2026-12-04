@@ -1,15 +1,20 @@
-import type {
-  EvaluationMetrics,
-  GroundTruth,
-  GroundTruthFinding,
-  QuizEvidenceRun,
-  ValidatedClaim,
+import {
+  reportedFindings,
+  type EvaluationMetrics,
+  type GroundTruth,
+  type GroundTruthFinding,
+  type QuizEvidenceRun,
+  type ValidatedFinding,
 } from "./contracts.ts"
 
-type Prediction = ValidatedClaim & { sceneId: string }
+type Prediction = ValidatedFinding & { sceneId: string }
+
+function quizKey({ sceneId, quizIndex }: Pick<Prediction, "sceneId" | "quizIndex">) {
+  return JSON.stringify([sceneId, quizIndex])
+}
 
 function overlaps(
-  prediction: Pick<ValidatedClaim, "sourceStart" | "sourceEnd">,
+  prediction: Pick<ValidatedFinding, "sourceStart" | "sourceEnd">,
   truth: Pick<GroundTruthFinding, "sourceStart" | "sourceEnd">
 ) {
   return (
@@ -24,14 +29,13 @@ export function evaluateRun(
 ): EvaluationMetrics {
   const predictions: Prediction[] = run.analyses.flatMap((scene) =>
     scene.quizzes.flatMap((quiz) =>
-      quiz.claims
-        .filter((claim) => claim.status !== "supported")
-        .map((claim) => ({ ...claim, sceneId: scene.sceneId }))
+      reportedFindings(quiz).map((finding) => ({ ...finding, sceneId: scene.sceneId }))
     )
   )
+  const expected = groundTruth.findings.filter((item) => item.expectedStatus !== "supported")
   const matchedPredictions = new Set<string>()
   const matchedTruth = new Map<string, Prediction>()
-  for (const truth of groundTruth.findings) {
+  for (const truth of expected) {
     const match = predictions.find(
       (prediction) =>
         !matchedPredictions.has(prediction.id) &&
@@ -45,23 +49,24 @@ export function evaluateRun(
     matchedTruth.set(truth.id, match)
   }
 
-  const truePositive = matchedTruth.size
-  const falsePositive = predictions.length - truePositive
-  const falseNegative = groundTruth.findings.length - truePositive
+  // 문항마다 같은 문제를 여러 구간으로 지적해도 한 번만 센다.
+  const predictedQuizzes = new Set(predictions.map(quizKey)).size
+  const expectedQuizzes = new Set(expected.map(quizKey)).size
+  const truePositive = new Set(Array.from(matchedTruth.values(), quizKey)).size
+  const falsePositive = predictedQuizzes - truePositive
+  const falseNegative = expectedQuizzes - truePositive
   const precision =
-    predictions.length === 0 ? null : truePositive / predictions.length
+    predictedQuizzes === 0 ? null : truePositive / predictedQuizzes
   const recall =
-    groundTruth.findings.length === 0
-      ? null
-      : truePositive / groundTruth.findings.length
+    expectedQuizzes === 0 ? null : truePositive / expectedQuizzes
   const f1 =
-    precision === null || recall === null || precision + recall === 0
+    predictedQuizzes + expectedQuizzes === 0
       ? null
-      : (2 * precision * recall) / (precision + recall)
-  const contradictions = groundTruth.findings.filter(
+      : (2 * truePositive) / (predictedQuizzes + expectedQuizzes)
+  const contradictions = expected.filter(
     (truth) => truth.expectedStatus === "contradicted"
   )
-  const located = groundTruth.findings.filter(
+  const located = expected.filter(
     (truth) => truth.evidenceFiles.length > 0 && matchedTruth.has(truth.id)
   )
   const evidenceAccuracy = (limit: number) =>

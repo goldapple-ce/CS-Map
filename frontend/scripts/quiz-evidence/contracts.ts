@@ -17,16 +17,23 @@ const evidenceReferenceSchema = z
 
 const providerFindingSchema = z
   .object({
-    quizIndex: z.number().int().min(0),
     text: z.string().min(1),
     status: findingStatusSchema,
     reason: z.string().min(1),
     evidence: z.array(evidenceReferenceSchema),
+    suggestion: z.string().min(1),
   })
   .strict()
 
 export const providerAnalysisSchema = z
-  .object({ findings: z.array(providerFindingSchema) })
+  .object({
+    quizzes: z.array(
+      z.strictObject({
+        quizIndex: z.number().int().min(0),
+        findings: z.array(providerFindingSchema).min(1),
+      })
+    ),
+  })
   .strict()
 
 // 저장된 Run과 평가 Fixture는 이전의 supported 판정도 읽을 수 있다.
@@ -63,7 +70,7 @@ export type ValidatedEvidence = {
   heading?: string
 }
 
-export type ValidatedClaim = {
+export type ValidatedFinding = {
   id: string
   quizIndex: number
   sourceStart: number
@@ -71,6 +78,7 @@ export type ValidatedClaim = {
   text: string
   status: ClaimStatus
   reason?: string
+  suggestion?: string
   evidence: ValidatedEvidence[]
 }
 
@@ -81,7 +89,15 @@ export type ValidatedQuiz = {
   file: string
   questionLine: number
   answerLine: number
-  claims: ValidatedClaim[]
+  findings?: ValidatedFinding[]
+  /** 이전 버전의 Run에서만 사용하는 필드. */
+  claims?: ValidatedFinding[]
+}
+
+export function reportedFindings(quiz: ValidatedQuiz) {
+  return (quiz.findings ?? quiz.claims ?? []).filter(
+    (finding) => finding.status !== "supported"
+  )
 }
 
 export type ProviderUsage = {
@@ -98,7 +114,7 @@ export type SceneAnalysis = {
 }
 
 export type QuizEvidenceRun = {
-  version: 1
+  version: 1 | 2
   id: string
   createdAt: string
   commitSha?: string
@@ -120,7 +136,9 @@ export type QuizEvidenceRun = {
 export type RunMetrics = {
   totalQuizzes: number
   quizzesWithFindings: number
-  totalClaims: number
+  totalFindings?: number
+  /** 이전 Run에서 지적 건수를 저장한 이름. */
+  totalClaims?: number
   supported?: number
   partiallySupported: number
   unsupported: number
@@ -129,7 +147,7 @@ export type RunMetrics = {
   usage: ProviderUsage
 }
 
-export type FindingDecision = {
+export type AuthorReview = {
   decision: AuthorDecision
   note?: string
   decidedAt?: string
@@ -138,7 +156,16 @@ export type FindingDecision = {
 
 export type DecisionsFile = {
   version: 1
-  findings: Record<string, FindingDecision>
+  /** 기존 지적별 검토 기록. */
+  findings: Record<string, AuthorReview>
+  /** Run ID → Scene 및 문항 번호 → 검토 기록. */
+  quizReviews?: Record<string, Record<string, AuthorReview>>
+}
+
+export type QuizReviewTarget = { sceneId: string; quizIndex: number }
+
+export function quizReviewKey({ sceneId, quizIndex }: QuizReviewTarget) {
+  return `${sceneId}:${quizIndex}`
 }
 
 export type ReportIndex = {

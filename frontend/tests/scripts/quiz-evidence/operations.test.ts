@@ -12,7 +12,7 @@ import type {
 import { evaluateRun } from "../../../scripts/quiz-evidence/evaluation.ts"
 import {
   initializeReportStore,
-  reviewFinding,
+  reviewQuiz,
   writeDecisions,
 } from "../../../scripts/quiz-evidence/history.ts"
 import {
@@ -95,7 +95,7 @@ describe("Quiz evidence operations", () => {
     expect(metrics).toMatchObject({
       totalQuizzes: 1,
       quizzesWithFindings: 1,
-      totalClaims: 1,
+      totalFindings: 1,
       unsupported: 1,
     })
     expect(metrics).not.toHaveProperty("supported")
@@ -103,14 +103,15 @@ describe("Quiz evidence operations", () => {
       version: 1,
       findings: {
         a: { decision: "accepted" },
-        b: { decision: "rejected" },
       },
+      quizReviews: { "run-1": { "sample:0": { decision: "rejected" } } },
     }
-    expect(calculateDecisionMetrics(decisions)).toEqual({
-      accepted: 1,
+    expect(calculateDecisionMetrics(run(), decisions)).toEqual({
+      accepted: 0,
       rejected: 1,
-      acceptanceRate: 0.5,
-      rejectionRate: 0.5,
+      pending: 0,
+      acceptanceRate: 0,
+      rejectionRate: 1,
     })
   })
 
@@ -120,7 +121,7 @@ describe("Quiz evidence operations", () => {
     )
     temporaryDirectories.push(repositoryRoot)
     const { paths, decisions } = await initializeReportStore(repositoryRoot)
-    reviewFinding(decisions, "finding-1", {
+    reviewQuiz(decisions, run(), { sceneId: "sample", quizIndex: 0 }, {
       decision: "rejected",
       note: "false positive",
       now: "2026-01-01T00:00:00.000Z",
@@ -129,17 +130,20 @@ describe("Quiz evidence operations", () => {
 
     expect(JSON.parse(await readFile(paths.decisions, "utf8"))).toEqual({
       version: 1,
-      findings: {
-        "finding-1": {
-          decision: "rejected",
-          note: "false positive",
-          decidedAt: "2026-01-01T00:00:00.000Z",
+      findings: {},
+      quizReviews: {
+        "run-1": {
+          "sample:0": {
+            decision: "rejected",
+            note: "false positive",
+            decidedAt: "2026-01-01T00:00:00.000Z",
+          },
         },
       },
     })
   })
 
-  it("HTML 뷰어 데이터에 Claim, 근거, 작성자 상태를 포함한다", async () => {
+  it("이전 Run의 지적, 근거, 작성자 상태를 HTML 뷰어에 표시한다", async () => {
     const decisions: DecisionsFile = {
       version: 1,
       findings: {
