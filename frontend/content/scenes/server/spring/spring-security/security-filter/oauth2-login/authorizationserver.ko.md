@@ -54,6 +54,7 @@ Authorization Server는 요청을 받으면 다음 항목을 검증합니다.
 
 1. Client 인증: 등록된 Client가 요청한 것인지 확인합니다.
 2. Authorization Code: 유효 기간이 지나지 않았고 이전에 사용되지 않았는지 확인합니다.
+   - 만약 이전에 사용됐던 Code가 제출되면 요청을 반드시 거부하고, 그 코드로 이전에 발급한 토큰은 가능하면 모두 폐기하는 것이 권고됩니다.
 3. Client 및 Redirect URI: Authorization Code가 해당 Client와 Redirect URI에 발급된 것인지 확인합니다.
 
 검증에 성공하면 Authorization Code를 재사용할 수 없도록 처리하고 Access Token을 발급합니다.

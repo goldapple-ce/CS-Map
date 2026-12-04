@@ -24,6 +24,66 @@
       "note": "CAS 재시도와 Lock 대기 설명을 조합해 자연스럽게 추론 가능",
       "sourceRunId": "20261120075316-fc8a6ded",
       "decidedAt": "2026-11-20T08:08:54.669Z"
+    },
+    "1f36afcd2bc71bf51d28": {
+      "decision": "rejected",
+      "note": "Scope 요청을 서버가 검증하고 사용자가 동의한다는 설명이  있기에 충분한 답변이라고 판단.",
+      "sourceRunId": "20261204053331-aeecfacb",
+      "decidedAt": "2026-12-04T06:46:22.542Z"
+    },
+    "2086366b9085f7efcad0": {
+      "decision": "accepted",
+      "note": "해당 퀴즈는 OAuth2LoginFilter쪽에서 처리하는게 맞다고 판단",
+      "sourceRunId": "20261204053331-aeecfacb",
+      "decidedAt": "2026-12-04T06:47:56.343Z"
+    },
+    "7883b2e911afb39baafc": {
+      "decision": "accepted",
+      "note": "실제로 없음. 다만 해당 퀴즈는 퀴즈 13과 비슷하기에 아예 삭제하기로 함",
+      "sourceRunId": "20261204053331-aeecfacb",
+      "decidedAt": "2026-12-04T06:57:45.544Z"
+    },
+    "e5bbe8d9c24e3d3552ea": {
+      "decision": "accepted",
+      "note": "OAuth 2.0 문서에도 적혀있어서 넣긴 해야함.",
+      "sourceRunId": "20261204053331-aeecfacb",
+      "decidedAt": "2026-12-04T07:09:58.318Z"
+    },
+    "d211376a5ebfd63ffecf": {
+      "decision": "rejected",
+      "note": "서버 세션은 선수 지식이며, 이 문항의 핵심인 외부 토큰과 자사 인증의 구분에는 근거가 충분함",
+      "sourceRunId": "20261204053331-aeecfacb",
+      "decidedAt": "2026-12-04T07:13:05.808Z"
+    },
+    "29cf3de6417ac9b03b8c": {
+      "decision": "rejected",
+      "note": "의도적으로 추론을 요구한 문항",
+      "sourceRunId": "20261204053331-aeecfacb",
+      "decidedAt": "2026-12-04T07:24:07.530Z"
+    },
+    "0fb6f910afe12f890b0b": {
+      "decision": "accepted",
+      "note": "본문에 없기도 하고, 어려워서 빼기로함",
+      "sourceRunId": "20261204053331-aeecfacb",
+      "decidedAt": "2026-12-04T07:37:57.797Z"
+    },
+    "c0296702b151ecaa77aa": {
+      "decision": "rejected",
+      "note": "Google 로그인 세션을 재사용한다는 핵심은 설명돼 있고, 쿠키로 확인한다는 구체적인 방식은 없지만, 핵심 결론을 바뀌지 않음.",
+      "sourceRunId": "20261204053331-aeecfacb",
+      "decidedAt": "2026-12-04T07:40:25.180Z"
+    },
+    "307306f7118beb1e8e86": {
+      "decision": "accepted",
+      "note": "실제로 없음. 다만 Spring Resolver를 넣기엔 너무 많기에 해당 문항은 삭제도록 함",
+      "sourceRunId": "20261204053331-aeecfacb",
+      "decidedAt": "2026-12-04T07:42:04.673Z"
+    },
+    "8b27d176f52829b9d1d9": {
+      "decision": "accepted",
+      "note": "OAuth2LoginAuthenticationFilter에서 하는게 맞음.",
+      "sourceRunId": "20261204053331-aeecfacb",
+      "decidedAt": "2026-12-04T07:46:46.786Z"
     }
   }
 }

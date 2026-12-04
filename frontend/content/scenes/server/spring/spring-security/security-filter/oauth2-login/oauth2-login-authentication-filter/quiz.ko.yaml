@@ -34,3 +34,17 @@
     OAuth2LoginAuthenticationToken은 Authorization Code를 이용한 로그인 요청과 인증 결과를 표현하는 객체로, AuthorizationExchange와 Access Token 등 인증 과정에 필요한 정보를 포함합니다.
     반면 OAuth2AuthenticationToken은 인증이 완료된 사용자의 Principal과 Authorities 등을 표현하며, SecurityContext에 저장되어 이후 인증 및 인가에 사용됩니다.
     따라서 Spring Security는 인증 과정에서 필요한 정보와 로그인 이후 유지할 인증 정보를 구분하기 위해 OAuth2AuthenticationToken으로 변환합니다.
+
+- question: Spring Security에서 OAuth 로그인이 완료되면 Authorization Server로부터 Access Token을 발급받습니다. Spring Security는 발급받은 Access Token을 어디에 보관하며, 이후 Resource Server에 접근해야 할 때 어떻게 사용할 수 있을까요?
+  answer: |
+    Spring Security는 OAuth 로그인에 성공하면 Authorization Server로부터 발급받은 Access Token과 Refresh Token을 OAuth2AuthorizedClient 객체에 저장합니다.
+    이후 OAuth2LoginAuthenticationFilter는 OAuth2AuthorizedClientRepository를 통해 해당 객체를 저장하며, 기본 구성에서는 인증된 사용자의 정보를 OAuth2AuthorizedClientService에 위임하여 관리합니다.
+    기본 구현체인 InMemoryOAuth2AuthorizedClientService는 이를 서버 메모리에 저장하며, 필요에 따라 DB 기반 저장소로 교체할 수 있습니다.
+    이후 Resource Server에 접근해야 한다면 OAuth2AuthorizedClientManager를 통해 기존 OAuth2AuthorizedClient를 조회하고, 해당 Access Token을 Authorization 헤더에 담아 API를 호출할 수 있습니다.
+    Access Token이 만료된 경우에는 유효한 Refresh Token이 있고 재발급 기능이 구성되어 있다면 새로운 Access Token을 발급받아 사용할 수 있습니다.
+
+- question: Authorization Code가 이미 전달되었는데도 기존 AuthorizationRequest를 조회해야 하는 이유는 무엇이며, 조회한 정보는 이후 인증 과정에서 어떻게 활용되나요?
+  answer: |
+    OAuth2LoginAuthenticationFilter가 AuthorizationRequestRepository를 조회하는 이유는 최초 Authorization 요청과 현재 Authorization Response를 연결하기 위해서입니다.
+    AuthorizationRequest에는 State, Redirect URI, Registration ID 등 최초 요청에 사용된 정보가 포함되어 있습니다.
+    Spring Security는 이 정보를 이용해 State를 검증하고 ClientRegistration을 식별하며, Authorization Code를 Access Token으로 교환하는 데 필요한 정보를 전달합니다.
