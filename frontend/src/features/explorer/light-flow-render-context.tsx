@@ -5,12 +5,9 @@ import {
   useMemo,
 } from "react"
 
-export type LightFlowNodeState = "source" | "target"
-
 type LightFlowRenderState = {
   activeEdgeIds: ReadonlySet<string>
   activeNodeIds: ReadonlySet<string>
-  nodeState?: LightFlowNodeState
   playbackKey?: string
 }
 
@@ -30,13 +27,12 @@ type LightFlowRenderProviderProps = LightFlowRenderState & {
 export function LightFlowRenderProvider({
   activeEdgeIds,
   activeNodeIds,
-  nodeState,
   playbackKey,
   children,
 }: LightFlowRenderProviderProps) {
   const value = useMemo(
-    () => ({ activeEdgeIds, activeNodeIds, nodeState, playbackKey }),
-    [activeEdgeIds, activeNodeIds, nodeState, playbackKey]
+    () => ({ activeEdgeIds, activeNodeIds, playbackKey }),
+    [activeEdgeIds, activeNodeIds, playbackKey]
   )
 
   return (

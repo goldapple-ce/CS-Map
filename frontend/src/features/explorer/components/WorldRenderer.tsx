@@ -206,10 +206,8 @@ export function WorldRenderer({
                       selectedElementId
                     )}
                     density={density}
-                    lightFlowState={
+                    lightFlowActive={
                       isFocused && lightFlow.activeNodeIds.has(element.id)
-                        ? lightFlow.nodeState
-                        : undefined
                     }
                     navigationDisabled={navigationDisabled}
                     onEnterScene={onEnterScene}

@@ -127,11 +127,6 @@ export function SceneViewport({
           <LightFlowRenderProvider
             activeEdgeIds={lightFlow.activeEdgeIds}
             activeNodeIds={activeLightFlowNodeIds}
-            nodeState={
-              lightFlow.phase === "source" || lightFlow.phase === "target"
-                ? lightFlow.phase
-                : undefined
-            }
             playbackKey={
               lightFlow.activeFlowId &&
               lightFlow.activeStageIndex !== undefined

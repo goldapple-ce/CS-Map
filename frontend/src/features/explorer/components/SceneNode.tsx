@@ -3,7 +3,6 @@ import { cva } from "class-variance-authority"
 import type { SceneNodeElement } from "@shared/content/types"
 import type { LayoutBox } from "@shared/layout/scene-layout-contract"
 import { estimatedSceneNodeLabelWidth } from "@shared/layout/scene-node-metrics"
-import type { LightFlowNodeState } from "@/features/explorer/light-flow-render-context"
 import { cn } from "@/lib/utils"
 import { normalizedSceneNodeLabel } from "@shared/content/scene-label"
 
@@ -22,7 +21,7 @@ const sceneNodeVariants = cva(
     variants: {
       state: {
         interactive: "font-medium hover:bg-muted/70 hover:text-foreground",
-        selected: "bg-muted font-medium ring-2 ring-ring/30",
+        selected: "bg-muted font-medium ring-1 ring-primary",
       },
     },
     defaultVariants: { state: "interactive" },
@@ -54,7 +53,7 @@ type SceneNodeProps = {
   projection?: SceneNodeProjection
   state: SceneNodeState
   density?: SceneNodeDensity
-  lightFlowState?: LightFlowNodeState
+  lightFlowActive?: boolean
   navigationDisabled?: boolean
   onEnterScene?: (sceneId: string) => void
   onPrefetchScene?: (sceneId: string) => void
@@ -74,7 +73,7 @@ export function SceneNode({
   projection = { originX: 0, originY: 0, scale: 1 },
   state,
   density = "near",
-  lightFlowState,
+  lightFlowActive = false,
   navigationDisabled = false,
   onEnterScene,
   onSelectTopic,
@@ -103,8 +102,7 @@ export function SceneNode({
     ? `${accessibleLabel} 내부 내용을 봅니다.`
     : `${accessibleLabel} 설명을 엽니다.`
   const nodeClassName = cn(
-    sceneNodeVariants({ state }),
-    lightFlowState && "border-primary shadow-[0_0_16px_oklch(83%_0.13_83)]"
+    sceneNodeVariants({ state: lightFlowActive ? "selected" : state })
   )
   const content = (
     <>
