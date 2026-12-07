@@ -120,7 +120,7 @@ export function SceneEdge({
         strokeLinecap="round"
         strokeLinejoin="round"
         markerEnd="url(#scene-arrowhead)"
-        vectorEffect="non-scaling-stroke"
+        vectorEffect={contextual ? "non-scaling-stroke" : undefined}
       />
       {lightFlowActive ? (
         <g aria-hidden="true" data-light-flow-edge={element.id}>
