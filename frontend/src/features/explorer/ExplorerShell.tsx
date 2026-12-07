@@ -24,29 +24,28 @@ type ExplorerShellProps = {
   sceneId: string
 }
 
-const LANDSCAPE_QUERY = "(orientation: landscape)"
+const SIDE_BY_SIDE_QUERY = "(min-width: 64rem) and (orientation: landscape)"
 
-/** Browser content viewport 방향을 분할 Panel 방향으로 변환한다. */
-function usePanelOrientation() {
-  const [landscape, setLandscape] = useState(() =>
+function useSideBySidePanels() {
+  const [sideBySide, setSideBySide] = useState(() =>
     typeof window.matchMedia === "function"
-      ? window.matchMedia(LANDSCAPE_QUERY).matches
+      ? window.matchMedia(SIDE_BY_SIDE_QUERY).matches
       : true
   )
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return
 
-    const mediaQuery = window.matchMedia(LANDSCAPE_QUERY)
+    const mediaQuery = window.matchMedia(SIDE_BY_SIDE_QUERY)
     const handleChange = (event: MediaQueryListEvent) => {
-      setLandscape(event.matches)
+      setSideBySide(event.matches)
     }
 
     mediaQuery.addEventListener("change", handleChange)
     return () => mediaQuery.removeEventListener("change", handleChange)
   }, [])
 
-  return landscape ? "horizontal" : "vertical"
+  return sideBySide
 }
 
 /** Route와 World Viewport, Explanation Panel의 탐색 상태를 조립한다. */
@@ -55,7 +54,7 @@ export function ExplorerShell({ sceneId }: ExplorerShellProps) {
   const { revealExplanation } = panel
   const navigation = useSceneNavigation({ sceneId })
   const reducedMotion = useReducedMotion()
-  const panelOrientation = usePanelOrientation()
+  const sideBySide = useSideBySidePanels()
   const location = useLocation()
   const navigate = useNavigate()
   const parsedHash = useMemo(
@@ -128,47 +127,89 @@ export function ExplorerShell({ sceneId }: ExplorerShellProps) {
     if (!route) return
     navigate(explanationBaseUrl(route.path, location.search))
   }, [location.search, navigate, sceneId])
+  const viewportExpanded = panel.mode === "viewport-expanded"
+  const explanationExpanded = panel.mode === "explanation-expanded"
+  const viewport = (
+    <SceneViewport
+      sceneId={sceneId}
+      selectedSceneId={selection?.sceneId}
+      selectedElementId={
+        selection?.kind === "topic" ? selection.elementId : undefined
+      }
+      selectedAreaId={selection?.kind === "area" ? selection.areaId : undefined}
+      navigationDisabled={navigation.navigationDisabled}
+      reducedMotion={reducedMotion}
+      headerActions={
+        !explanationExpanded ? (
+          <PanelExpandButton
+            panelLabel="World Viewport"
+            expanded={viewportExpanded}
+            onToggle={
+              viewportExpanded ? panel.restoreSplit : panel.expandViewport
+            }
+          />
+        ) : undefined
+      }
+      onEnterScene={navigation.enterScene}
+      onSelectTopic={selectTopic}
+      onSelectArea={selectArea}
+      onAnimationChange={navigation.handleAnimationChange}
+    />
+  )
+  const explanation = (
+    <ExplanationPanel
+      sceneId={sceneId}
+      selection={selection}
+      scrollWithPage={!sideBySide}
+      headerActions={
+        !viewportExpanded ? (
+          <PanelExpandButton
+            panelLabel="설명 패널"
+            expanded={explanationExpanded}
+            onToggle={
+              explanationExpanded ? panel.restoreSplit : panel.expandExplanation
+            }
+          />
+        ) : undefined
+      }
+      onClearSelection={clearSelection}
+    />
+  )
+
+  if (!sideBySide) {
+    return (
+      <div className={viewportExpanded ? "h-full" : undefined}>
+        <div
+          hidden={explanationExpanded}
+          className={viewportExpanded ? "h-full" : "h-[60svh] min-h-72"}
+        >
+          {viewport}
+        </div>
+        <div
+          hidden={viewportExpanded}
+          className={explanationExpanded ? undefined : "border-t"}
+        >
+          {explanation}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <main className="relative min-h-0 flex-1">
-        <ResizablePanelGroup orientation={panelOrientation}>
+        <ResizablePanelGroup orientation="horizontal">
           <ResizablePanel
             id="scene-viewport"
             panelRef={panel.viewportPanelRef}
-            defaultSize="62%"
+            defaultSize={
+              viewportExpanded ? "100%" : explanationExpanded ? "0%" : "62%"
+            }
             minSize="36%"
             collapsible={panel.mode !== "split"}
             collapsedSize="0%"
           >
-            <SceneViewport
-              sceneId={sceneId}
-              selectedSceneId={selection?.sceneId}
-              selectedElementId={
-                selection?.kind === "topic" ? selection.elementId : undefined
-              }
-              selectedAreaId={
-                selection?.kind === "area" ? selection.areaId : undefined
-              }
-              navigationDisabled={navigation.navigationDisabled}
-              reducedMotion={reducedMotion}
-              headerActions={
-                panel.mode !== "explanation-expanded" ? (
-                  <PanelExpandButton
-                    panelLabel="World Viewport"
-                    expanded={panel.mode === "viewport-expanded"}
-                    onToggle={
-                      panel.mode === "viewport-expanded"
-                        ? panel.restoreSplit
-                        : panel.expandViewport
-                    }
-                  />
-                ) : undefined
-              }
-              onEnterScene={navigation.enterScene}
-              onSelectTopic={selectTopic}
-              onSelectArea={selectArea}
-              onAnimationChange={navigation.handleAnimationChange}
-            />
+            {viewport}
           </ResizablePanel>
 
           <ResizableHandle
@@ -183,7 +224,9 @@ export function ExplorerShell({ sceneId }: ExplorerShellProps) {
           <ResizablePanel
             id="explanation-panel"
             panelRef={panel.explanationPanelRef}
-            defaultSize="38%"
+            defaultSize={
+              explanationExpanded ? "100%" : viewportExpanded ? "0%" : "38%"
+            }
             minSize="26%"
             maxSize={panel.mode === "explanation-expanded" ? "100%" : "58%"}
             collapsible={panel.mode !== "split"}
@@ -192,24 +235,7 @@ export function ExplorerShell({ sceneId }: ExplorerShellProps) {
               panel.handleExplanationResize(asPercentage)
             }}
           >
-            <ExplanationPanel
-              sceneId={sceneId}
-              selection={selection}
-              headerActions={
-                panel.mode !== "viewport-expanded" ? (
-                  <PanelExpandButton
-                    panelLabel="설명 패널"
-                    expanded={panel.mode === "explanation-expanded"}
-                    onToggle={
-                      panel.mode === "explanation-expanded"
-                        ? panel.restoreSplit
-                        : panel.expandExplanation
-                    }
-                  />
-                ) : undefined
-              }
-              onClearSelection={clearSelection}
-            />
+            {explanation}
           </ResizablePanel>
         </ResizablePanelGroup>
       </main>

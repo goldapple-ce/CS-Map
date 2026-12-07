@@ -126,15 +126,20 @@ vi.mock("@/features/explanation/ExplanationPanel", () => ({
   ExplanationPanel: ({
     sceneId,
     selection,
+    scrollWithPage,
     headerActions,
     onClearSelection,
   }: {
     sceneId: string
     selection?: { label: string }
+    scrollWithPage?: boolean
     headerActions?: ReactNode
     onClearSelection: () => void
   }) => (
-    <aside data-testid="explanation-panel">
+    <aside
+      data-testid="explanation-panel"
+      data-scroll-with-page={scrollWithPage}
+    >
       {headerActions}
       <output aria-label="panel scene">{sceneId}</output>
       <output aria-label="panel title">
@@ -147,29 +152,30 @@ vi.mock("@/features/explanation/ExplanationPanel", () => ({
   ),
 }))
 
-let landscape = true
-const orientationListeners = new Set<(event: MediaQueryListEvent) => void>()
+const SIDE_BY_SIDE_QUERY = "(min-width: 64rem) and (orientation: landscape)"
+let matchesSideBySideQuery = true
+const layoutQueryListeners = new Set<(event: MediaQueryListEvent) => void>()
 
 beforeEach(() => {
   panel.mode = "split"
-  landscape = true
-  orientationListeners.clear()
+  matchesSideBySideQuery = true
+  layoutQueryListeners.clear()
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
       get matches() {
-        return landscape
+        return matchesSideBySideQuery
       },
       media: query,
       onchange: null,
       addEventListener: (
         _type: "change",
         listener: (event: MediaQueryListEvent) => void
-      ) => orientationListeners.add(listener),
+      ) => layoutQueryListeners.add(listener),
       removeEventListener: (
         _type: "change",
         listener: (event: MediaQueryListEvent) => void
-      ) => orientationListeners.delete(listener),
+      ) => layoutQueryListeners.delete(listener),
       addListener: () => undefined,
       removeListener: () => undefined,
       dispatchEvent: () => true,
@@ -183,12 +189,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function setLandscape(matches: boolean) {
-  landscape = matches
-  const event = { matches, media: "(orientation: landscape)" }
+function setMatchesSideBySideQuery(matches: boolean) {
+  matchesSideBySideQuery = matches
+  const event = { matches, media: SIDE_BY_SIDE_QUERY }
 
   act(() => {
-    orientationListeners.forEach((listener) =>
+    layoutQueryListeners.forEach((listener) =>
       listener(event as MediaQueryListEvent)
     )
   })
@@ -238,24 +244,26 @@ const rootRoute = contentData.routes.find(
 const redisRoute = contentData.routes.find(({ id }) => id === "server-redis")!
 const httpsRoute = contentData.routes.find(({ id }) => id === "https")!
 
-describe("Explorer Panel orientation", () => {
-  it("viewport 방향이 바뀌면 Panel 방향을 바꾸고 구독을 해제한다", () => {
+describe("Explorer Panel layout", () => {
+  it("lg 이상 가로형 창이 아니면 페이지 스크롤로 바꾸고 미디어 쿼리 구독을 해제한다", () => {
     const { unmount } = renderExplorer([rootRoute.path])
 
     expect(screen.getByTestId("panel-group")).toHaveAttribute(
       "data-orientation",
       "horizontal"
     )
-    expect(orientationListeners.size).toBe(1)
+    expect(window.matchMedia).toHaveBeenCalledWith(SIDE_BY_SIDE_QUERY)
+    expect(layoutQueryListeners.size).toBe(1)
 
-    setLandscape(false)
-    expect(screen.getByTestId("panel-group")).toHaveAttribute(
-      "data-orientation",
-      "vertical"
+    setMatchesSideBySideQuery(false)
+    expect(screen.queryByTestId("panel-group")).not.toBeInTheDocument()
+    expect(screen.getByTestId("explanation-panel")).toHaveAttribute(
+      "data-scroll-with-page",
+      "true"
     )
 
     unmount()
-    expect(orientationListeners.size).toBe(0)
+    expect(layoutQueryListeners.size).toBe(0)
   })
 })
 

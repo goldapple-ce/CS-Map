@@ -287,6 +287,8 @@ Light Flow 재생 상태는 `SceneViewport`가 소유한다. 렌더링에 필요
 
 상태를 다른 모듈에 중복 저장하지 않는다. Topic·Area 선택은 URL hash가 source of truth다. Panel의 접힘·읽기 모드는 `useExplanationPanel`의 독립 UI state로 유지하며 URL에 직렬화하지 않는다. valid hash가 새로 열리거나 history에서 복원되면 Panel을 펼치지만, 이후 사용자가 접는 동작은 hash를 바꾸지 않는다. Camera처럼 Scene과 Viewport에서 계산 가능한 값은 저장하지 않고 다시 계산한다.
 
+`ExplorerShell`은 브라우저 창 너비가 `lg`(64rem) 이상이고 가로가 세로보다 길 때만 크기를 조절하는 좌우 패널과 설명 전용 스크롤을 사용한다. 그 외에는 지도와 설명을 위아래로 쌓고, 설명을 자체 스크롤 영역으로 감싸지 않아 문서 전체가 스크롤된다.
+
 Search는 generated Route와 Scene을 결합한 `SearchEntry`를 검색 결과와 기본 목차에 함께 사용한다. `SearchItemContent`가 Scene 제목, 요약과 현재 위치 표시를 공통으로 담당하며 명시적인 옵션에 따라 검색 키워드와 Topic 이름 tag를 표시한다. `SearchResults`는 tag를 포함한 평탄한 결과 목록과 이동을, `SearchOutline`은 tag를 제외한 기본 목차의 트리 들여쓰기, 가지 펼침·접힘과 Link 이동을 각각 소유한다.
 
 ## 오류와 신뢰 경계

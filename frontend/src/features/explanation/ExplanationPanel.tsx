@@ -14,6 +14,7 @@ import type { ExplanationSelection } from "./explanation-selection"
 type ExplanationPanelProps = {
   sceneId: string
   selection?: ExplanationSelection
+  scrollWithPage?: boolean
   headerActions?: ReactNode
   onClearSelection: () => void
 }
@@ -22,6 +23,7 @@ type ExplanationPanelProps = {
 export function ExplanationPanel({
   sceneId,
   selection,
+  scrollWithPage = false,
   headerActions,
   onClearSelection,
 }: ExplanationPanelProps) {
@@ -63,11 +65,17 @@ export function ExplanationPanel({
   }, [selection])
 
   const panelTitle = selection?.label ?? explanation.scene.title
+  const ContentContainer = scrollWithPage ? "div" : ScrollArea
+  const scrollRegionClassName = scrollWithPage ? undefined : "min-h-0 flex-1"
 
   return (
     <aside
       aria-labelledby="explanation-title"
-      className="flex size-full min-h-0 flex-col bg-background"
+      className={
+        scrollWithPage
+          ? "flex w-full flex-col bg-background"
+          : "flex size-full min-h-0 flex-col bg-background"
+      }
     >
       <ExplanationHeader
         title={panelTitle}
@@ -81,10 +89,10 @@ export function ExplanationPanel({
             setActiveTab(value)
           }
         }}
-        className="min-h-0 flex-1"
+        className={scrollRegionClassName}
       >
-        <div ref={scrollAreaRef} className="min-h-0 flex-1">
-          <ScrollArea className="size-full">
+        <div ref={scrollAreaRef} className={scrollRegionClassName}>
+          <ContentContainer className={scrollWithPage ? undefined : "size-full"}>
             <div className="mx-auto max-w-5xl space-y-6 px-6 py-7">
               <div
                 data-slot="explanation-toolbar"
@@ -148,7 +156,7 @@ export function ExplanationPanel({
                 </article>
               </TabsContent>
             </div>
-          </ScrollArea>
+          </ContentContainer>
         </div>
       </Tabs>
     </aside>
