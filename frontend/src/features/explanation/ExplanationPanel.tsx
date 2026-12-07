@@ -6,6 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { contentRepository } from "@shared/content/content-repository"
 import { QuizPanel } from "@/features/explanation/QuizPanel"
+import { ExplanationOutline } from "./ExplanationOutline"
 import { MarkdownContent } from "./MarkdownContent"
 import { TopicExplanationContent } from "./TopicExplanationContent"
 import { ExplanationHeader } from "./ExplanationPanelHeader"
@@ -28,6 +29,7 @@ export function ExplanationPanel({
   onClearSelection,
 }: ExplanationPanelProps) {
   const scrollAreaRef = useRef<HTMLDivElement>(null)
+  const articleRef = useRef<HTMLElement>(null)
 
   const [activeTab, setActiveTab] = useState<"explanation" | "quiz">(
     "explanation"
@@ -65,6 +67,10 @@ export function ExplanationPanel({
   }, [selection])
 
   const panelTitle = selection?.label ?? explanation.scene.title
+  const displayedTab = selection ? "explanation" : activeTab
+  const documentKey = selection
+    ? `${selection.sceneId}:${selection.kind}:${selection.kind === "topic" ? selection.elementId : selection.areaId}`
+    : sceneId
   const ContentContainer = scrollWithPage ? "div" : ScrollArea
   const scrollRegionClassName = scrollWithPage ? undefined : "min-h-0 flex-1"
 
@@ -73,8 +79,8 @@ export function ExplanationPanel({
       aria-labelledby="explanation-title"
       className={
         scrollWithPage
-          ? "flex w-full flex-col bg-background"
-          : "flex size-full min-h-0 flex-col bg-background"
+          ? "@container/explanation flex w-full flex-col bg-background"
+          : "@container/explanation flex size-full min-h-0 flex-col bg-background"
       }
     >
       <ExplanationHeader
@@ -83,7 +89,7 @@ export function ExplanationPanel({
         actions={headerActions}
       />
       <Tabs
-        value={selection ? "explanation" : activeTab}
+        value={displayedTab}
         onValueChange={(value) => {
           if (value === "explanation" || value === "quiz") {
             setActiveTab(value)
@@ -92,69 +98,80 @@ export function ExplanationPanel({
         className={scrollRegionClassName}
       >
         <div ref={scrollAreaRef} className={scrollRegionClassName}>
-          <ContentContainer className={scrollWithPage ? undefined : "size-full"}>
-            <div className="mx-auto max-w-5xl space-y-6 px-6 py-7">
-              <div
-                data-slot="explanation-toolbar"
-                className="flex min-w-0 items-start"
-              >
-                {selection ? (
-                  <Button
-                    variant="secondary"
-                    className="max-w-full min-w-0 shrink truncate py-5"
-                    onClick={() => {
-                      setActiveTab("explanation")
-                      onClearSelection()
-                    }}
-                  >
-                    현재 Scene 설명으로 돌아가기
-                  </Button>
-                ) : (
-                  <TabsList aria-label="Topic 콘텐츠" className="shrink-0">
-                    <TabsTrigger className="gap-2" value="explanation">
-                      <BookOpenText aria-hidden="true" />
-                      설명
-                    </TabsTrigger>
-                    <TabsTrigger className="gap-2" value="quiz">
-                      <ListChecks aria-hidden="true" />
-                      퀴즈
-                    </TabsTrigger>
-                  </TabsList>
-                )}
-              </div>
-
-              <TabsContent
-                value="explanation"
-                keepMounted
-                className="data-hidden:hidden"
-              >
-                <article>
+          <ContentContainer
+            className={scrollWithPage ? undefined : "@container-size size-full"}
+          >
+            <div className="flex min-h-full">
+              <div className="mx-auto max-w-5xl min-w-0 flex-1 space-y-6 px-6 py-7">
+                <div
+                  data-slot="explanation-toolbar"
+                  className="flex min-w-0 items-start"
+                >
                   {selection ? (
-                    <TopicExplanationContent
-                      selection={selection}
-                      markdown={selectedMarkdown}
-                    />
+                    <Button
+                      variant="secondary"
+                      className="max-w-full min-w-0 shrink truncate py-5"
+                      onClick={() => {
+                        setActiveTab("explanation")
+                        onClearSelection()
+                      }}
+                    >
+                      현재 Scene 설명으로 돌아가기
+                    </Button>
                   ) : (
-                    <MarkdownContent
-                      markdown={explanation.markdown}
-                      idPrefix={`scene-${explanation.scene.id}`}
-                    />
+                    <TabsList aria-label="Topic 콘텐츠" className="shrink-0">
+                      <TabsTrigger className="gap-2" value="explanation">
+                        <BookOpenText aria-hidden="true" />
+                        설명
+                      </TabsTrigger>
+                      <TabsTrigger className="gap-2" value="quiz">
+                        <ListChecks aria-hidden="true" />
+                        퀴즈
+                      </TabsTrigger>
+                    </TabsList>
                   )}
-                </article>
-              </TabsContent>
+                </div>
 
-              <TabsContent
-                value="quiz"
-                keepMounted
-                className="data-hidden:hidden"
-              >
-                <article>
-                  <QuizPanel
-                    key={explanation.scene.id}
-                    questions={explanation.scene.selfCheckQuiz ?? []}
-                  />
-                </article>
-              </TabsContent>
+                <TabsContent
+                  value="explanation"
+                  keepMounted
+                  className="data-hidden:hidden"
+                >
+                  <article ref={articleRef}>
+                    {selection ? (
+                      <TopicExplanationContent
+                        selection={selection}
+                        markdown={selectedMarkdown}
+                      />
+                    ) : (
+                      <MarkdownContent
+                        markdown={explanation.markdown}
+                        idPrefix={`scene-${explanation.scene.id}`}
+                      />
+                    )}
+                  </article>
+                </TabsContent>
+
+                <TabsContent
+                  value="quiz"
+                  keepMounted
+                  className="data-hidden:hidden"
+                >
+                  <article>
+                    <QuizPanel
+                      key={explanation.scene.id}
+                      questions={explanation.scene.selfCheckQuiz ?? []}
+                    />
+                  </article>
+                </TabsContent>
+              </div>
+              {displayedTab === "explanation" ? (
+                <ExplanationOutline
+                  key={documentKey}
+                  articleRef={articleRef}
+                  scrollWithPage={scrollWithPage}
+                />
+              ) : null}
             </div>
           </ContentContainer>
         </div>

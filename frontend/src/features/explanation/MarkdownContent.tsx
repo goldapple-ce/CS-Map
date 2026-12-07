@@ -52,11 +52,12 @@ type MarkdownContentProps = {
 export function MarkdownContent({ markdown, idPrefix }: MarkdownContentProps) {
   const usedHeadingIds = new Map<string, number>()
   /** 제목 깊이를 패널용 heading으로 통일하고 고유 ID를 부여한다. */
-  const heading = (children: ReactNode, prominent = false) => (
+  const heading = (children: ReactNode, depth: number) => (
     <h3
       id={headingId(textContent(children), usedHeadingIds, idPrefix)}
+      data-heading-depth={depth}
       className={
-        prominent
+        depth === 1
           ? "text-xl font-semibold tracking-tight"
           : "pt-4 text-lg font-semibold tracking-tight"
       }
@@ -65,12 +66,12 @@ export function MarkdownContent({ markdown, idPrefix }: MarkdownContentProps) {
     </h3>
   )
   const components: Components = {
-    h1: ({ children }) => heading(children, true),
-    h2: ({ children }) => heading(children),
-    h3: ({ children }) => heading(children),
-    h4: ({ children }) => heading(children),
-    h5: ({ children }) => heading(children),
-    h6: ({ children }) => heading(children),
+    h1: ({ children }) => heading(children, 1),
+    h2: ({ children }) => heading(children, 2),
+    h3: ({ children }) => heading(children, 3),
+    h4: ({ children }) => heading(children, 4),
+    h5: ({ children }) => heading(children, 5),
+    h6: ({ children }) => heading(children, 6),
     p: ({ children }) => <p className="text-sm leading-6">{children}</p>,
     blockquote: ({ children }) => (
       <blockquote className="border-l-2 border-border pl-4 text-sm leading-6 text-muted-foreground">
