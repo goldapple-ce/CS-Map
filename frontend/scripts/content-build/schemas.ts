@@ -1,6 +1,10 @@
 import { z } from "zod"
 
-import type { Scene, SelfCheckQuestion } from "@shared/content/types"
+import type {
+  Scene,
+  SceneLightFlowTraversal,
+  SelfCheckQuestion,
+} from "@shared/content/types"
 
 export const contentIdSchema = z
   .string()
@@ -64,13 +68,24 @@ const sceneEdgeSchema = z
     id: contentIdSchema.optional(),
     from: contentIdSchema,
     to: contentIdSchema,
+    bidirectional: z.boolean().optional(),
     label: z.string().min(1).optional(),
+    reverseLabel: z.string().min(1).optional(),
     variant: z.enum(["flow", "supporting", "return"]).optional(),
     fromSide: portSideSchema.optional(),
     toSide: portSideSchema.optional(),
     labelSide: portSideSchema.optional(),
   })
   .strict()
+  .refine(
+    (edge) => edge.reverseLabel === undefined || edge.bidirectional === true,
+    {
+      path: ["reverseLabel"],
+      message: "reverseLabel requires bidirectional: true",
+    }
+  )
+
+type SceneEdgeSource = z.infer<typeof sceneEdgeSchema>
 
 const sceneAreaSchema = z
   .object({
@@ -87,6 +102,8 @@ const lightFlowEdgeReferenceSchema = z.union([
   contentIdSchema,
   z.tuple([contentIdSchema, contentIdSchema]),
 ])
+
+type LightFlowEdgeReference = z.infer<typeof lightFlowEdgeReferenceSchema>
 
 const sceneLightFlowSchema = z
   .object({
@@ -186,15 +203,11 @@ export const sceneDocumentSchema = z
       }
     })
 
-    const edgeIndexesByExplicitId = new Map<string, number[]>()
+    const { edgeIndexesByExplicitId, resolve } = lightFlowEdgeResolver(
+      scene.edges
+    )
     const edgeIndexesByRuntimeId = new Map<string, number[]>()
     scene.edges.forEach((edge, index) => {
-      if (edge.id) {
-        const explicitIndexes = edgeIndexesByExplicitId.get(edge.id) ?? []
-        explicitIndexes.push(index)
-        edgeIndexesByExplicitId.set(edge.id, explicitIndexes)
-      }
-
       const runtimeId = sceneEdgeRuntimeId(edge, index)
       if (scene.nodes[runtimeId]) {
         context.addIssue({
@@ -256,17 +269,9 @@ export const sceneDocumentSchema = z
       }
     }
 
-    const edgesByPair = new Map<string, number[]>()
-    scene.edges.forEach((edge, index) => {
-      const key = `${edge.from}\u0000${edge.to}`
-      const indexes = edgesByPair.get(key) ?? []
-      indexes.push(index)
-      edgesByPair.set(key, indexes)
-    })
-
     for (const [flowId, flow] of lightFlows) {
       flow.stages.forEach((stage, stageIndex) => {
-        const resolvedStageEdgeIds = new Set<string>()
+        const resolvedTraversals = new Set<string>()
         stage.edges.forEach((reference, edgeIndex) => {
           const path = [
             "lightFlows",
@@ -276,80 +281,42 @@ export const sceneDocumentSchema = z
             "edges",
             edgeIndex,
           ]
-          if (typeof reference === "string") {
-            const matches = edgeIndexesByExplicitId.get(reference) ?? []
-            if (matches.length !== 1) {
+          if (typeof reference !== "string") {
+            let unknownNode = false
+            reference.forEach((nodeId, index) => {
+              if (scene.nodes[nodeId]) return
+              unknownNode = true
               context.addIssue({
                 code: "custom",
-                path,
-                message: `Light Flow references unknown Edge ID: ${reference}`,
+                path: [...path, index],
+                message: `Light Flow references unknown node: ${nodeId}`,
               })
-              return
-            }
+            })
+            if (unknownNode) return
+          }
 
-            const runtimeId = sceneEdgeRuntimeId(
-              scene.edges[matches[0]],
-              matches[0]
-            )
-            if (resolvedStageEdgeIds.has(runtimeId)) {
-              context.addIssue({
-                code: "custom",
-                path,
-                message: `Light Flow stage repeats Edge: ${runtimeId}`,
-              })
-            }
-            resolvedStageEdgeIds.add(runtimeId)
+          const traversal = resolve(reference)
+          if (!traversal || traversal === "ambiguous") {
+            const message =
+              typeof reference === "string"
+                ? `Light Flow references unknown Edge ID: ${reference}`
+                : traversal === "ambiguous"
+                  ? `Light Flow Edge reference is ambiguous: ${reference.join(" -> ")}`
+                  : `Light Flow references unknown Edge: ${reference.join(" -> ")}`
+            context.addIssue({ code: "custom", path, message })
             return
           }
 
-          const [from, to] = reference
-          const pair = `${from}\u0000${to}`
-
-          const fromExists = Boolean(scene.nodes[from])
-          const toExists = Boolean(scene.nodes[to])
-          if (!fromExists) {
-            context.addIssue({
-              code: "custom",
-              path: [...path, 0],
-              message: `Light Flow references unknown node: ${from}`,
-            })
-          }
-          if (!toExists) {
-            context.addIssue({
-              code: "custom",
-              path: [...path, 1],
-              message: `Light Flow references unknown node: ${to}`,
-            })
-          }
-          if (!fromExists || !toExists) return
-
-          const matches = edgesByPair.get(pair) ?? []
-          if (matches.length === 0) {
+          const direction = traversal.reversed ? " (reverse)" : ""
+          const key = `${traversal.edgeId}${direction}`
+          if (resolvedTraversals.has(key)) {
             context.addIssue({
               code: "custom",
               path,
-              message: `Light Flow references unknown Edge: ${from} -> ${to}`,
+              message: `Light Flow stage repeats Edge: ${key}`,
             })
-          } else if (matches.length > 1) {
-            context.addIssue({
-              code: "custom",
-              path,
-              message: `Light Flow Edge reference is ambiguous: ${from} -> ${to}`,
-            })
-          } else {
-            const runtimeId = sceneEdgeRuntimeId(
-              scene.edges[matches[0]],
-              matches[0]
-            )
-            if (resolvedStageEdgeIds.has(runtimeId)) {
-              context.addIssue({
-                code: "custom",
-                path,
-                message: `Light Flow stage repeats Edge: ${runtimeId}`,
-              })
-            }
-            resolvedStageEdgeIds.add(runtimeId)
           }
+          resolvedTraversals.add(key)
         })
       })
     }
@@ -379,10 +346,55 @@ export type SceneDerivedMetadata = {
 
 /** 명시적 작성 ID를 우선하고, 없으면 작성 순서를 포함한 runtime Edge ID를 만든다. */
 function sceneEdgeRuntimeId(
-  edge: Pick<SceneSourceDocument["edges"][number], "id" | "from" | "to">,
+  edge: Pick<SceneEdgeSource, "id" | "from" | "to">,
   index: number
 ) {
   return edge.id ?? `edge-${edge.from}-${edge.to}-${index + 1}`
+}
+
+/** 순서가 일치하는 Edge가 없을 때만 양방향 Edge를 역방향으로 참조한다. */
+function lightFlowEdgeResolver(edges: readonly SceneEdgeSource[]) {
+  const edgeIndexesByExplicitId = new Map<string, number[]>()
+  const edgesByPair = new Map<string, number[]>()
+  const pair = (from: string, to: string) => `${from}\u0000${to}`
+  const addIndex = (map: Map<string, number[]>, key: string, index: number) => {
+    const indexes = map.get(key) ?? []
+    indexes.push(index)
+    map.set(key, indexes)
+  }
+
+  edges.forEach((edge, index) => {
+    if (edge.id) addIndex(edgeIndexesByExplicitId, edge.id, index)
+    addIndex(edgesByPair, pair(edge.from, edge.to), index)
+  })
+
+  function resolve(
+    reference: LightFlowEdgeReference
+  ): SceneLightFlowTraversal | "ambiguous" | undefined {
+    let reversed = false
+    let matches: number[] | undefined
+    if (typeof reference === "string") {
+      matches = edgeIndexesByExplicitId.get(reference)
+    } else {
+      const [from, to] = reference
+      matches = edgesByPair.get(pair(from, to))
+      if (!matches) {
+        matches = edgesByPair
+          .get(pair(to, from))
+          ?.filter((index) => edges[index].bidirectional)
+        reversed = true
+      }
+    }
+
+    if (!matches?.length) return undefined
+    if (matches.length > 1) return "ambiguous"
+
+    const index = matches[0]
+    const edgeId = sceneEdgeRuntimeId(edges[index], index)
+    return reversed ? { edgeId, reversed: true } : { edgeId }
+  }
+
+  return { edgeIndexesByExplicitId, resolve }
 }
 
 /** Scene 문서에서 Child Scene 참조를 추출한다. */
@@ -398,17 +410,7 @@ export function normalizeSceneDocument(
   metadata: SceneDerivedMetadata,
   selfCheckQuiz?: SelfCheckQuestion[]
 ): Scene {
-  const edgeIdsByPair = new Map(
-    document.edges.map((edge, index) => [
-      `${edge.from}\u0000${edge.to}`,
-      sceneEdgeRuntimeId(edge, index),
-    ])
-  )
-  const edgeIdsByExplicitId = new Map(
-    document.edges.flatMap((edge, index) =>
-      edge.id ? [[edge.id, sceneEdgeRuntimeId(edge, index)] as const] : []
-    )
-  )
+  const { resolve } = lightFlowEdgeResolver(document.edges)
 
   return {
     id: document.id,
@@ -446,7 +448,9 @@ export function normalizeSceneDocument(
         kind: "edge" as const,
         fromElementId: edge.from,
         toElementId: edge.to,
+        ...(edge.bidirectional ? { bidirectional: true } : {}),
         ...(edge.label ? { label: edge.label } : {}),
+        ...(edge.reverseLabel ? { reverseLabel: edge.reverseLabel } : {}),
         ...(edge.variant ? { variant: edge.variant } : {}),
         ...(edge.fromSide ? { fromSide: edge.fromSide } : {}),
         ...(edge.toSide ? { toSide: edge.toSide } : {}),
@@ -459,17 +463,14 @@ export function normalizeSceneDocument(
             id,
             ...(flow.label ? { label: flow.label } : {}),
             stages: flow.stages.map((stage) => ({
-              edgeIds: stage.edges.map((reference) => {
-                const edgeId =
-                  typeof reference === "string"
-                    ? edgeIdsByExplicitId.get(reference)
-                    : edgeIdsByPair.get(`${reference[0]}\u0000${reference[1]}`)
-                if (!edgeId) {
+              traversals: stage.edges.map((reference) => {
+                const traversal = resolve(reference)
+                if (!traversal || traversal === "ambiguous") {
                   throw new Error(
                     `Light Flow ${id} references unavailable Edge: ${typeof reference === "string" ? reference : `${reference[0]} -> ${reference[1]}`}`
                   )
                 }
-                return edgeId
+                return traversal
               }),
             })),
           })),

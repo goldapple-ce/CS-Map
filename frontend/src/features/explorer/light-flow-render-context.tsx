@@ -5,15 +5,17 @@ import {
   useMemo,
 } from "react"
 
+export type LightFlowEdgeDirection = "forward" | "reverse" | "both"
+
 type LightFlowRenderState = {
-  activeEdgeIds: ReadonlySet<string>
+  activeEdgeDirections: ReadonlyMap<string, LightFlowEdgeDirection>
   activeNodeIds: ReadonlySet<string>
   playbackKey?: string
 }
 
 const EMPTY_IDS: ReadonlySet<string> = new Set()
 const INACTIVE_LIGHT_FLOW: LightFlowRenderState = {
-  activeEdgeIds: EMPTY_IDS,
+  activeEdgeDirections: new Map(),
   activeNodeIds: EMPTY_IDS,
 }
 
@@ -25,14 +27,14 @@ type LightFlowRenderProviderProps = LightFlowRenderState & {
 
 /** focused Scene의 Light Flow 표시 상태를 Renderer 하위에 공유한다. */
 export function LightFlowRenderProvider({
-  activeEdgeIds,
+  activeEdgeDirections,
   activeNodeIds,
   playbackKey,
   children,
 }: LightFlowRenderProviderProps) {
   const value = useMemo(
-    () => ({ activeEdgeIds, activeNodeIds, playbackKey }),
-    [activeEdgeIds, activeNodeIds, playbackKey]
+    () => ({ activeEdgeDirections, activeNodeIds, playbackKey }),
+    [activeEdgeDirections, activeNodeIds, playbackKey]
   )
 
   return (

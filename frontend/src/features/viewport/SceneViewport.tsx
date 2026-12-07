@@ -1,34 +1,13 @@
 import { cameraForGridScene } from "@/features/explorer/camera"
 import { LightFlowRenderProvider } from "@/features/explorer/light-flow-render-context"
-import { useMemo, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { useSceneWorld } from "./use-scene-world"
 import { useViewportCamera } from "./use-viewport-camera"
 import { WorldRenderer } from "../explorer/components/WorldRenderer"
 import { SceneViewportHeader } from "./SceneViewportHeader"
 import { ViewportBreadcrumb } from "./ViewportBreadcrumb"
 import { LightFlowControls } from "./LightFlowControls"
-import {
-  type LightFlowPhase,
-  useLightFlowPlayback,
-} from "./use-light-flow-playback"
-import type { Scene } from "@shared/content/types"
-
-/** 현재 stage Edge의 출발 또는 도착 Node ID를 모은다. */
-function lightFlowNodeIds(
-  scene: Scene | undefined,
-  edgeIds: ReadonlySet<string>,
-  phase: LightFlowPhase | undefined
-) {
-  const nodeIds = new Set<string>()
-  if (!scene || (phase !== "source" && phase !== "target")) return nodeIds
-  for (const element of scene.elements) {
-    if (element.kind !== "edge" || !edgeIds.has(element.id)) continue
-    nodeIds.add(
-      phase === "source" ? element.fromElementId : element.toElementId
-    )
-  }
-  return nodeIds
-}
+import { useLightFlowPlayback } from "./use-light-flow-playback"
 
 type SceneViewportProps = {
   sceneId: string
@@ -88,11 +67,6 @@ export function SceneViewport({
     lightFlows,
     blocked: navigationDisabled || animating,
   })
-  const activeLightFlowNodeIds = useMemo(
-    () =>
-      lightFlowNodeIds(focusedScene, lightFlow.stageEdgeIds, lightFlow.phase),
-    [focusedScene, lightFlow.phase, lightFlow.stageEdgeIds]
-  )
 
   /** Camera 전환 중이 아닐 때 Child Scene 진입을 전달한다. */
   const enterScene = (targetSceneId: string) => {
@@ -125,8 +99,8 @@ export function SceneViewport({
         </div>
         <div ref={viewportRef} className="relative min-h-0 flex-1">
           <LightFlowRenderProvider
-            activeEdgeIds={lightFlow.activeEdgeIds}
-            activeNodeIds={activeLightFlowNodeIds}
+            activeEdgeDirections={lightFlow.activeEdgeDirections}
+            activeNodeIds={lightFlow.activeNodeIds}
             playbackKey={
               lightFlow.activeFlowId &&
               lightFlow.activeStageIndex !== undefined

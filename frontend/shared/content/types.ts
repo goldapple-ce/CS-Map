@@ -37,8 +37,10 @@ export type SceneNodeElement = SceneElementBase & {
 export type SceneEdgeElement = SceneElementBase & {
   kind: "edge"
   label?: string
+  reverseLabel?: string
   fromElementId: ContentId
   toElementId: ContentId
+  bidirectional?: boolean
   variant?: "flow" | "supporting" | "return"
   fromSide?: "top" | "right" | "bottom" | "left"
   toSide?: "top" | "right" | "bottom" | "left"
@@ -52,8 +54,13 @@ export type SelfCheckQuestion = {
   answer: string
 }
 
+export type SceneLightFlowTraversal = {
+  edgeId: ContentId
+  reversed?: true
+}
+
 export type SceneLightFlowStage = {
-  edgeIds: ContentId[]
+  traversals: SceneLightFlowTraversal[]
 }
 
 export type SceneLightFlow = {

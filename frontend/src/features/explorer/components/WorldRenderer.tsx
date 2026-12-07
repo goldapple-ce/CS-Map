@@ -164,19 +164,20 @@ export function WorldRenderer({
                   : null}
                 {edges.map((element) => {
                   const points = localLayout.edges.get(element.id)
+                  const lightFlowDirection = isFocused
+                    ? lightFlow.activeEdgeDirections.get(element.id)
+                    : undefined
                   return points ? (
                     <SceneEdge
                       key={
-                        isFocused && lightFlow.activeEdgeIds.has(element.id)
+                        lightFlowDirection
                           ? `${element.id}-${lightFlow.playbackKey}`
                           : element.id
                       }
                       element={element}
                       points={points}
                       contextual={!isFocused}
-                      lightFlowActive={
-                        isFocused && lightFlow.activeEdgeIds.has(element.id)
-                      }
+                      lightFlowDirection={lightFlowDirection}
                     />
                   ) : null
                 })}

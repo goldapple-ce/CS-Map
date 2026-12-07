@@ -1,13 +1,18 @@
-import type { Scene, SceneLightFlow } from "@shared/content/types"
+import type {
+  Scene,
+  SceneLightFlow,
+  SceneLightFlowTraversal,
+} from "@shared/content/types"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
+import type { LightFlowEdgeDirection } from "@/features/explorer/light-flow-render-context"
 import {
   LIGHT_FLOW_EDGE_DURATION_MS,
   LIGHT_FLOW_NODE_DURATION_MS,
 } from "@/features/explorer/light-flow-timing"
 
 type PlaybackStatus = "idle" | "playing" | "completed"
-export type LightFlowPhase = "source" | "edge" | "target"
+type LightFlowPhase = "source" | "edge" | "target"
 
 type UseLightFlowPlaybackOptions = {
   sceneId: string
@@ -20,14 +25,15 @@ type EdgeEndpoints = { from: string; to: string }
 
 /** stage가 참조하는 Edge의 출발 또는 도착 Node 집합을 만든다. */
 function stageNodeIds(
-  edgeIds: readonly string[],
+  traversals: readonly SceneLightFlowTraversal[],
   endpoints: ReadonlyMap<string, EdgeEndpoints>,
   side: keyof EdgeEndpoints
 ) {
   const nodeIds = new Set<string>()
-  for (const edgeId of edgeIds) {
+  for (const { edgeId, reversed } of traversals) {
     const endpoint = endpoints.get(edgeId)
-    if (endpoint) nodeIds.add(endpoint[side])
+    const endpointSide = reversed ? (side === "from" ? "to" : "from") : side
+    if (endpoint) nodeIds.add(endpoint[endpointSide])
   }
   return nodeIds
 }
@@ -76,13 +82,31 @@ export function useLightFlowPlayback({
     resolvedStageIndex === undefined
       ? undefined
       : activeFlow?.stages[resolvedStageIndex]
-  const activeEdgeIds = useMemo(
-    () => new Set(phase === "edge" ? (activeStage?.edgeIds ?? []) : []),
-    [activeStage, phase]
-  )
-  const stageEdgeIds = useMemo(
-    () => new Set(activeStage?.edgeIds ?? []),
-    [activeStage]
+  const activeEdgeDirections = useMemo(() => {
+    const directions = new Map<string, LightFlowEdgeDirection>()
+    if (phase !== "edge" || !activeStage) return directions
+
+    for (const { edgeId, reversed } of activeStage.traversals) {
+      const direction = reversed ? "reverse" : "forward"
+      const existing = directions.get(edgeId)
+      directions.set(
+        edgeId,
+        existing && existing !== direction ? "both" : direction
+      )
+    }
+
+    return directions
+  }, [activeStage, phase])
+  const activeNodeIds = useMemo(
+    () =>
+      phase === "edge" || !activeStage
+        ? new Set<string>()
+        : stageNodeIds(
+            activeStage.traversals,
+            edgeEndpoints,
+            phase === "source" ? "from" : "to"
+          ),
+    [activeStage, edgeEndpoints, phase]
   )
 
   const cancel = useCallback(() => {
@@ -174,12 +198,12 @@ export function useLightFlowPlayback({
       const nextStageIndex = resolvedStageIndex + 1
       if (nextStageIndex < activeFlow.stages.length) {
         const currentTargets = stageNodeIds(
-          activeFlow.stages[resolvedStageIndex].edgeIds,
+          activeFlow.stages[resolvedStageIndex].traversals,
           edgeEndpoints,
           "to"
         )
         const nextSources = stageNodeIds(
-          activeFlow.stages[nextStageIndex].edgeIds,
+          activeFlow.stages[nextStageIndex].traversals,
           edgeEndpoints,
           "from"
         )
@@ -220,10 +244,9 @@ export function useLightFlowPlayback({
     activeFlowId: resolvedFlowId,
     activeStageIndex: resolvedStageIndex,
     activeStageCount: activeFlow?.stages.length,
-    phase: resolvedStatus === "playing" ? phase : undefined,
     runToken,
-    activeEdgeIds,
-    stageEdgeIds,
+    activeEdgeDirections,
+    activeNodeIds,
     play,
     cancel,
   }

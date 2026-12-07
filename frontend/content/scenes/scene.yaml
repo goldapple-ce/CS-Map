@@ -28,32 +28,21 @@ nodes:
     childSceneId: server
 edges:
   - from: browser
-    fromSide: right
     to: tcp-ip
-    toSide: left
+    bidirectional: true
     label: 요청 전달
   - from: tcp-ip
-    fromSide: right
     to: router
-    toSide: left
+    bidirectional: true
     label: Packet 전달
   - from: router
-    fromSide: right
     to: dns
-    toSide: left
+    bidirectional: true
     label: DNS 질의
-  - from: dns
-    fromSide: bottom
-    to: browser
-    toSide: bottom
-    label: IP 응답
-    labelSide: bottom
+    reverseLabel: IP 응답
   - from: router
-    fromSide: top
     to: server
-    toSide: top
     label: Server 요청
-    labelSide: top
 
 lightFlows:
   request-flow:
@@ -62,7 +51,9 @@ lightFlows:
       - edges: [[browser, tcp-ip]]
       - edges: [[tcp-ip, router]]
       - edges: [[router, dns]]
-      - edges: [[dns, browser]]
+      - edges: [[dns, router]]
+      - edges: [[router, tcp-ip]]
+      - edges: [[tcp-ip, browser]]
       - edges: [[browser, tcp-ip]]
       - edges: [[tcp-ip, router]]
       - edges: [[router, server]]

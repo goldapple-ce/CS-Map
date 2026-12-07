@@ -2,19 +2,33 @@ import type { SceneEdgeElement } from "@shared/content/types"
 import type { LayoutPoint } from "@shared/layout/scene-layout-contract"
 import { useEffect, useRef } from "react"
 
+import type { LightFlowEdgeDirection } from "@/features/explorer/light-flow-render-context"
 import { LIGHT_FLOW_EDGE_DURATION_MS } from "@/features/explorer/light-flow-timing"
 
 type SceneEdgeProps = {
   element: SceneEdgeElement
   points: readonly LayoutPoint[]
   contextual?: boolean
-  lightFlowActive?: boolean
+  lightFlowDirection?: LightFlowEdgeDirection
 }
 
 const LABEL_FONT_SIZE = 12
 const LABEL_OUTLINE_WIDTH = 4
 
 type LabelSide = NonNullable<SceneEdgeElement["labelSide"]>
+
+const OPPOSITE_LABEL_SIDE: Record<LabelSide, LabelSide> = {
+  top: "bottom",
+  bottom: "top",
+  left: "right",
+  right: "left",
+}
+
+function edgeMotionPath(points: readonly LayoutPoint[]) {
+  return points
+    .map(({ x, y }, index) => `${index === 0 ? "M" : "L"} ${x} ${y}`)
+    .join(" ")
+}
 
 /** 동적으로 추가된 SMIL pulse를 현재 SVG 시간축에서 정확히 한 번 시작한다. */
 function SceneEdgeLightPulse({ motionPath }: { motionPath: string }) {
@@ -47,12 +61,11 @@ function SceneEdgeLightPulse({ motionPath }: { motionPath: string }) {
   )
 }
 
-/** Edge의 적합한 선분을 골라 요청된 방향에 Label 좌표를 배치한다. */
-function labelPosition(
+/** 두 방향의 Label이 공유할 선분 중점과 순방향 Label의 위치를 고른다. */
+function labelPlacement(
   points: readonly LayoutPoint[],
-  clearance: number,
   labelSide?: LabelSide
-) {
+): LayoutPoint & { side: LabelSide } {
   const segments = points.slice(0, -1).map((start, index) => {
     const end = points[index + 1]
     const horizontal = Math.abs(end.x - start.x) >= Math.abs(end.y - start.y)
@@ -71,21 +84,28 @@ function labelPosition(
   const segment = candidates.reduce((longest, candidate) =>
     candidate.length > longest.length ? candidate : longest
   )
-  const resolvedSide =
-    labelSide ?? (segment.horizontal ? ("top" as const) : ("right" as const))
-  const centerX = (segment.start.x + segment.end.x) / 2
-  const centerY = (segment.start.y + segment.end.y) / 2
+  return {
+    x: (segment.start.x + segment.end.x) / 2,
+    y: (segment.start.y + segment.end.y) / 2,
+    side: labelSide ?? (segment.horizontal ? "top" : "right"),
+  }
+}
 
-  if (resolvedSide === "top") {
-    return { x: centerX, y: centerY - clearance, textAnchor: "middle" as const }
+function labelPosition(
+  { x, y }: LayoutPoint,
+  side: LabelSide,
+  clearance: number
+) {
+  if (side === "top") {
+    return { x, y: y - clearance, textAnchor: "middle" as const }
   }
-  if (resolvedSide === "bottom") {
-    return { x: centerX, y: centerY + clearance, textAnchor: "middle" as const }
+  if (side === "bottom") {
+    return { x, y: y + clearance, textAnchor: "middle" as const }
   }
-  if (resolvedSide === "left") {
-    return { x: centerX - clearance, y: centerY, textAnchor: "end" as const }
+  if (side === "left") {
+    return { x: x - clearance, y, textAnchor: "end" as const }
   }
-  return { x: centerX + clearance, y: centerY, textAnchor: "start" as const }
+  return { x: x + clearance, y, textAnchor: "start" as const }
 }
 
 /** 직교 경로와 선택적 Label을 의미에 맞는 SVG Edge로 표시한다. */
@@ -93,23 +113,33 @@ export function SceneEdge({
   element,
   points,
   contextual = false,
-  lightFlowActive = false,
+  lightFlowDirection,
 }: SceneEdgeProps) {
   if (points.length < 2) return null
+  const { label, reverseLabel } = element
   const labelClearance = LABEL_FONT_SIZE / 2 + LABEL_OUTLINE_WIDTH / 2 + 6
-  const label = element.label
-    ? labelPosition(points, labelClearance, element.labelSide)
+  const description =
+    label && reverseLabel ? `${label} / ${reverseLabel}` : label ?? reverseLabel
+  const placement = description
+    ? labelPlacement(points, element.labelSide)
     : undefined
+  const labels = placement
+    ? [
+        { text: label, side: placement.side },
+        { text: reverseLabel, side: OPPOSITE_LABEL_SIDE[placement.side] },
+      ].flatMap(({ text, side }) =>
+        text
+          ? [{ text, side, ...labelPosition(placement, side, labelClearance) }]
+          : []
+      )
+    : []
   const supporting = element.variant === "supporting"
   const returning = element.variant === "return"
   const secondary = supporting || returning
   const pointList = points.map(({ x, y }) => `${x},${y}`).join(" ")
-  const motionPath = points
-    .map(({ x, y }, index) => `${index === 0 ? "M" : "L"} ${x} ${y}`)
-    .join(" ")
 
   return (
-    <g aria-label={element.label} role={element.label ? "img" : undefined}>
+    <g aria-label={description} role={description ? "img" : undefined}>
       <polyline
         points={pointList}
         fill="none"
@@ -119,20 +149,29 @@ export function SceneEdge({
         strokeDasharray={secondary ? "8 7" : undefined}
         strokeLinecap="round"
         strokeLinejoin="round"
+        markerStart={element.bidirectional ? "url(#scene-arrowhead)" : undefined}
         markerEnd="url(#scene-arrowhead)"
         vectorEffect={contextual ? "non-scaling-stroke" : undefined}
       />
-      {lightFlowActive ? (
+      {lightFlowDirection ? (
         <g aria-hidden="true" data-light-flow-edge={element.id}>
-          <SceneEdgeLightPulse motionPath={motionPath} />
+          {lightFlowDirection !== "reverse" ? (
+            <SceneEdgeLightPulse motionPath={edgeMotionPath(points)} />
+          ) : null}
+          {lightFlowDirection !== "forward" ? (
+            <SceneEdgeLightPulse
+              motionPath={edgeMotionPath([...points].reverse())}
+            />
+          ) : null}
         </g>
       ) : null}
-      {element.label ? <title>{element.label}</title> : null}
-      {element.label && label ? (
+      {description ? <title>{description}</title> : null}
+      {labels.map(({ text, side, x, y, textAnchor }) => (
         <text
-          x={label.x}
-          y={label.y}
-          textAnchor={label.textAnchor}
+          key={side}
+          x={x}
+          y={y}
+          textAnchor={textAnchor}
           dominantBaseline="middle"
           fill={
             contextual || secondary
@@ -147,9 +186,9 @@ export function SceneEdge({
           aria-hidden="true"
           className="pointer-events-none text-xs select-none"
         >
-          {element.label}
+          {text}
         </text>
-      ) : null}
+      ))}
     </g>
   )
 }

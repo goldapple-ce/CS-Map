@@ -100,7 +100,9 @@ Node `label`은 가능한 한 짧게 작성한다. 화면은 Label을 임의로 
 
 - `from`, `to`: 연결할 Topic
 - `id`: 같은 방향의 Node 쌍을 잇는 Edge가 여러 개이고 Light Flow에서 구분해야 할 때 사용하는 kebab-case ID(선택). 같은 Scene의 Node ID나 다른 Edge ID와 중복할 수 없다.
-- `label`: 한글 6자 안팎의 짧은 설명
+- `bidirectional: true`: 하나의 Edge에 양쪽 화살촉을 표시한다. 생략하면 `from`에서 `to`로 향하는 화살표 하나를 표시한다.
+- `label`: `from → to` 방향의 짧은 설명
+- `reverseLabel`: `to → from` 방향의 짧은 설명. `bidirectional: true`일 때만 쓸 수 있으며, `label`의 반대편에 표시된다.
 - `variant`: 기본 흐름과 다를 때 `supporting` 또는 `return`
 - `fromSide`, `toSide`, `labelSide`: 자동 배치가 어색할 때만 사용하는 방향
 
@@ -118,6 +120,9 @@ edges:
     label: ClientHello
   - from: server
     to: application
+    bidirectional: true
+    label: 요청
+    reverseLabel: 응답
 
 lightFlows:
   handshake:
@@ -126,11 +131,13 @@ lightFlows:
       - edges: [client-hello]
       - edges:
           - [server, application]
+      - edges:
+          - [application, server]
 ```
 
-- 같은 Node 쌍을 잇는 Edge가 하나면 `[from, to]`로 참조할 수 있다.
-- 같은 방향의 Node 쌍을 잇는 Edge가 여러 개면 각 Edge에 `id`를 부여하고 문자열 ID로 참조한다.
-- 한 stage에서 같은 Edge를 중복 참조하지 않는다.
+- `[출발, 도착]`의 순서가 재생 방향이다. 같은 순서로 작성된 Edge를 우선 사용하고, 없으면 `bidirectional: true`인 Edge를 반대로 탈 수 있다.
+- 같은 방향의 Node 쌍을 잇는 Edge가 여러 개면 각 Edge에 `id`를 부여하고 문자열 ID로 참조한다. 문자열 ID는 해당 Edge의 `from → to` 방향으로만 재생한다.
+- 위 예시는 왕복을 두 stage로 나눴다. 두 순서를 같은 stage에 적으면 빛 두 개가 한 선에서 동시에 반대 방향으로 움직인다. 같은 Edge를 같은 방향으로 두 번 참조할 수는 없다.
 - Flow가 여러 개면 버튼을 구분할 수 있도록 서로 다른 `label`을 작성한다.
 
 ### Scene Area

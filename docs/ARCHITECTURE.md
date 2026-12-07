@@ -127,7 +127,7 @@ flowchart TD
 
 - `scripts/content-build/schemas.ts`: 작성 데이터 형식, 기본값과 필드 간 제약 검증
 - 설명이 연결된 Area ID는 bare Fragment에서 Node와 구분할 수 있도록 같은 Scene의 Node ID와 충돌하면 `areas.<id>.contentRef` 위치에서 거부한다. 설명이 없는 Area와 Node의 기존 동일 ID는 허용한다.
-- Light Flow 검증은 문자열 Edge ID 또는 `[from, to]`가 현재 Scene의 Edge 하나를 정확히 가리키는지와 Edge ID 충돌, stage 내 중복, 복수 Flow label 제약을 빌드 시점에 확인한다.
+- Light Flow 검증은 문자열 Edge ID 또는 `[출발, 도착]`이 현재 Scene의 Edge 하나와 재생 방향을 정확히 가리키는지와 Edge ID 충돌, 동일 방향 재생의 stage 내 중복, 복수 Flow label 제약을 빌드 시점에 확인한다.
 - `scripts/content-build/scene-graph.ts`: Child 소유권, 파생 metadata와 Root 도달 가능성 계산
 - `scripts/content-build/relationship-validation.ts`: Scene 참조와 순환 검증
 - `scripts/elk-scene-layout.ts`: Grid Node box와 직교 Edge 경로 계산
@@ -153,7 +153,7 @@ type GeneratedContentData = {
 
 각 Scene 콘텐츠 record에는 검색에 사용하는 요약·키워드를 포함한 완성된 `Scene`, Scene Markdown, Topic 설명, Topic과 분리된 Area 설명 record와 선택적 Quiz가 포함된다. Area의 작성용 `contentRef`는 Content Build가 같은 Scene 디렉터리의 Markdown과 로컬 이미지를 검증·변환한 뒤 제거하며, runtime `SceneArea`에는 설명 제공 여부만 남긴다. Root에서 도달할 수 없는 Scene은 파일과 Route를 생성하지 않는다.
 
-작성된 Light Flow의 문자열 ID와 Edge 쌍은 normalize 단계에서 runtime Edge ID로 바뀌어 `Scene.lightFlows`에 저장된다. 명시적 Edge ID는 그대로 사용하고, ID가 없는 Edge는 기존 순서 기반 ID를 사용한다. 브라우저는 원본 참조 방식을 다시 해석하지 않고 생성된 ID로 기존 Edge Layout을 재사용한다.
+작성된 Light Flow의 문자열 ID와 Node 쌍은 normalize 단계에서 runtime Edge ID와 재생 방향으로 바뀌어 `Scene.lightFlows`에 저장된다. 명시적 Edge ID는 그대로 사용하고, ID가 없는 Edge는 기존 순서 기반 ID를 사용한다. Node 쌍과 같은 방향으로 작성된 Edge가 없다면 양방향 Edge의 역방향을 참조할 수 있다. 브라우저는 원본 참조 방식을 다시 해석하지 않고 기존 Edge Layout을 재사용하며, 역방향 재생에는 같은 경로를 끝에서부터 따라간다.
 
 공용 타입은 `shared/content`와 `shared/layout`이 소유한다. 생성 파일은 이 계약을 구현할 뿐 별도 비즈니스 로직을 갖지 않는다.
 
