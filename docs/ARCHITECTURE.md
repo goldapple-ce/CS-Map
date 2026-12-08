@@ -291,7 +291,7 @@ Light Flow 재생 상태는 `SceneViewport`가 소유한다. 렌더링에 필요
 
 Viewport 크기 변경에 따른 Camera 전환과 탐색 잠금은 `SceneViewport` 내부에서 갱신한다. 배치 자체가 바뀌거나 설명 선택이 바뀌는 경우와 달리, 같은 배치에서 지도 크기만 바뀌는 동안에는 이 상태를 `ExplorerShell`로 전달하지 않는다.
 
-설명 목차는 표시 중인 Markdown의 제목 ID와 원래 깊이를 사용한다. 막대는 본문과 같은 스크롤 영역 안의 전용 칸에 두고, 설명 패널의 컨테이너 쿼리로 좁은 패널에서는 그 칸을 숨긴다. 좌우 배치에서는 설명 패널, 상하 배치에서는 문서의 스크롤 위치를 기준으로 현재 제목을 강조한다. 제목으로 이동해도 Topic·Area 선택에 사용하는 URL Fragment는 바꾸지 않는다.
+설명 목차는 표시 중인 Markdown의 제목 ID와 원래 깊이를 사용한다. 막대는 스크롤 영역 오른쪽에 띄우고, 설명 패널의 컨테이너 쿼리로 막대가 보일 때만 본문 여백을 확보한다. 좌우 배치에서는 설명 패널, 상하 배치에서는 문서의 스크롤 위치를 기준으로 현재 제목을 강조한다. 제목으로 이동해도 Topic·Area 선택에 사용하는 URL Fragment는 바꾸지 않는다.
 
 Search는 generated Route와 Scene을 결합한 `SearchEntry`를 검색 결과와 기본 목차에 함께 사용한다. `SearchItemContent`가 Scene 제목, 요약과 현재 위치 표시를 공통으로 담당하며 명시적인 옵션에 따라 검색 키워드와 Topic 이름 tag를 표시한다. `SearchResults`는 tag를 포함한 평탄한 결과 목록과 이동을, `SearchOutline`은 tag를 제외한 기본 목차의 트리 들여쓰기, 가지 펼침·접힘과 Link 이동을 각각 소유한다.
 
