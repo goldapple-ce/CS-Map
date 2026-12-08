@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest"
 
 import type { ReactNode } from "react"
 import { cleanup, render, screen } from "@testing-library/react"
+import { MemoryRouter } from "react-router-dom"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 const { viewportRef } = vi.hoisted(() => ({
@@ -89,15 +90,14 @@ afterEach(() => {
 describe("SceneViewport layout", () => {
   it("Controller와 Renderer 높이를 분리하고 Renderer 영역만 측정한다", () => {
     render(
-      <SceneViewport
-        sceneId="root"
-        navigationDisabled={false}
-        reducedMotion={false}
-        onEnterScene={vi.fn()}
-        onSelectTopic={vi.fn()}
-        onSelectArea={vi.fn()}
-        onAnimationChange={vi.fn()}
-      />
+      <MemoryRouter>
+        <SceneViewport
+          sceneId="root"
+          reducedMotion={false}
+          onSelectTopic={vi.fn()}
+          onSelectArea={vi.fn()}
+        />
+      </MemoryRouter>
     )
 
     const controller = screen.getByTestId("viewport-breadcrumb").parentElement

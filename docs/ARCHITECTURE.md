@@ -276,8 +276,8 @@ Light Flow 재생 상태는 `SceneViewport`가 소유한다. 렌더링에 필요
 | 상태 | 소유 모듈 | 역할 |
 | --- | --- | --- |
 | URL, 현재 Scene과 설명 선택 | React Router, `ExploreRoute`, `ExplorerShell` | path를 Scene으로, hash를 검증된 Topic·Area 선택으로 해석 |
-| Panel 조립과 탐색 잠금 | `ExplorerShell` | URL 선택과 지도·설명·목차 연결, Scene 이동 조율 |
-| Camera와 애니메이션 | `SceneViewport` | 현재 Scene과 Viewport에 맞는 확대·이동 관리 |
+| Panel 조립 | `ExplorerShell` | URL 선택과 지도·설명 패널 연결 |
+| Camera와 탐색 잠금 | `SceneViewport` | 현재 Scene과 Viewport에 맞는 확대·이동과 Scene 이동 중 중복 입력 방지 |
 | Light Flow 재생 | `SceneViewport` | 현재 Scene의 Flow 선택, stage 진행·완료와 Scene 이동 시 취소 관리 |
 | World 좌표 | `world-layout.ts` | Parent·Child Scene의 재귀 배치 |
 | 목차 검색과 펼침 | `Search` | Route 목록을 트리로 표현하고 Scene 제목·요약·Topic 이름·키워드를 검색하며 기본 목차와 결과에 필요한 Scene metadata를 표시 |
@@ -288,6 +288,8 @@ Light Flow 재생 상태는 `SceneViewport`가 소유한다. 렌더링에 필요
 상태를 다른 모듈에 중복 저장하지 않는다. Topic·Area 선택은 URL hash가 source of truth다. Panel의 접힘·읽기 모드는 `useExplanationPanel`의 독립 UI state로 유지하며 URL에 직렬화하지 않는다. valid hash가 새로 열리거나 history에서 복원되면 Panel을 펼치지만, 이후 사용자가 접는 동작은 hash를 바꾸지 않는다. Camera처럼 Scene과 Viewport에서 계산 가능한 값은 저장하지 않고 다시 계산한다.
 
 `ExplorerShell`은 브라우저 창 너비가 `lg`(64rem) 이상이고 가로가 세로보다 길 때만 크기를 조절하는 좌우 패널과 설명 전용 스크롤을 사용한다. 그 외에는 지도와 설명을 위아래로 쌓고, 설명을 자체 스크롤 영역으로 감싸지 않아 문서 전체가 스크롤된다.
+
+Viewport 크기 변경에 따른 Camera 전환과 탐색 잠금은 `SceneViewport` 내부에서 갱신한다. 배치 자체가 바뀌거나 설명 선택이 바뀌는 경우와 달리, 같은 배치에서 지도 크기만 바뀌는 동안에는 이 상태를 `ExplorerShell`로 전달하지 않는다.
 
 설명 목차는 표시 중인 Markdown의 제목 ID와 원래 깊이를 사용한다. 막대는 본문과 같은 스크롤 영역 안의 전용 칸에 두고, 설명 패널의 컨테이너 쿼리로 좁은 패널에서는 그 칸을 숨긴다. 좌우 배치에서는 설명 패널, 상하 배치에서는 문서의 스크롤 위치를 기준으로 현재 제목을 강조한다. 제목으로 이동해도 Topic·Area 선택에 사용하는 URL Fragment는 바꾸지 않는다.
 

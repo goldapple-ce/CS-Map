@@ -1,4 +1,5 @@
 import { cameraForGridScene } from "@/features/explorer/camera"
+import { useSceneNavigation } from "@/features/explorer/hooks/use-scene-navigation"
 import { LightFlowRenderProvider } from "@/features/explorer/light-flow-render-context"
 import type { ReactNode } from "react"
 import { useSceneWorld } from "./use-scene-world"
@@ -14,13 +15,10 @@ type SceneViewportProps = {
   selectedSceneId?: string
   selectedElementId?: string
   selectedAreaId?: string
-  navigationDisabled: boolean
   reducedMotion: boolean
   headerActions?: ReactNode
-  onEnterScene: (sceneId: string) => void
   onSelectTopic: (sceneId: string, elementId: string, label: string) => void
   onSelectArea: (sceneId: string, areaId: string, label: string) => void
-  onAnimationChange: (animating: boolean) => void
 }
 
 /** Scene 경로를 불러오고 Camera·선택·전환 상태를 조립한다. */
@@ -29,14 +27,12 @@ export function SceneViewport({
   selectedSceneId,
   selectedElementId,
   selectedAreaId,
-  navigationDisabled,
   reducedMotion,
   headerActions,
-  onEnterScene,
   onSelectTopic,
   onSelectArea,
-  onAnimationChange,
 }: SceneViewportProps) {
+  const navigation = useSceneNavigation({ sceneId })
   const world = useSceneWorld(sceneId)
   const positionedScene = world.layout.scenes.get(world.focusedSceneId)
   const focusedScene = positionedScene?.scene
@@ -49,8 +45,9 @@ export function SceneViewport({
     sceneId,
     positionedScene,
     reducedMotion,
-    onAnimationChange,
+    onAnimationChange: navigation.handleAnimationChange,
   })
+  const navigationDisabled = navigation.navigationDisabled || animating
 
   const rootPositioned = world.layout.scenes.get(world.layout.rootSceneId)
   const rootCamera = rootPositioned
@@ -65,14 +62,14 @@ export function SceneViewport({
     sceneId: world.focusedSceneId,
     scene: focusedScene,
     lightFlows,
-    blocked: navigationDisabled || animating,
+    blocked: navigationDisabled,
   })
 
   /** Camera 전환 중이 아닐 때 Child Scene 진입을 전달한다. */
   const enterScene = (targetSceneId: string) => {
     if (animating) return
     lightFlow.cancel()
-    onEnterScene(targetSceneId)
+    navigation.enterScene(targetSceneId)
   }
 
   return (
@@ -93,7 +90,7 @@ export function SceneViewport({
           <LightFlowControls
             lightFlows={lightFlows}
             playing={lightFlow.status === "playing"}
-            disabled={navigationDisabled || animating}
+            disabled={navigationDisabled}
             onPlay={lightFlow.play}
           />
         </div>
@@ -116,7 +113,7 @@ export function SceneViewport({
               selectedSceneId={selectedSceneId}
               selectedElementId={selectedElementId}
               selectedAreaId={selectedAreaId}
-              navigationDisabled={navigationDisabled || animating}
+              navigationDisabled={navigationDisabled}
               onEnterScene={enterScene}
               onSelectTopic={onSelectTopic}
               onSelectArea={onSelectArea}

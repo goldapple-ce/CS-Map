@@ -15,7 +15,6 @@ import {
 } from "@/features/explanation/explanation-url"
 import { contentRepository } from "@shared/content/content-repository"
 import { SceneViewport } from "@/features/viewport/SceneViewport"
-import { useSceneNavigation } from "./hooks/use-scene-navigation"
 import { useExplanationPanel } from "./hooks/use-explanation-panel"
 import { useReducedMotion } from "./hooks/use-reduce-motion"
 import { PanelExpandButton } from "./ExplorePanelControls"
@@ -52,7 +51,6 @@ function useSideBySidePanels() {
 export function ExplorerShell({ sceneId }: ExplorerShellProps) {
   const panel = useExplanationPanel()
   const { revealExplanation } = panel
-  const navigation = useSceneNavigation({ sceneId })
   const reducedMotion = useReducedMotion()
   const sideBySide = useSideBySidePanels()
   const location = useLocation()
@@ -137,7 +135,6 @@ export function ExplorerShell({ sceneId }: ExplorerShellProps) {
         selection?.kind === "topic" ? selection.elementId : undefined
       }
       selectedAreaId={selection?.kind === "area" ? selection.areaId : undefined}
-      navigationDisabled={navigation.navigationDisabled}
       reducedMotion={reducedMotion}
       headerActions={
         !explanationExpanded ? (
@@ -150,10 +147,8 @@ export function ExplorerShell({ sceneId }: ExplorerShellProps) {
           />
         ) : undefined
       }
-      onEnterScene={navigation.enterScene}
       onSelectTopic={selectTopic}
       onSelectArea={selectArea}
-      onAnimationChange={navigation.handleAnimationChange}
     />
   )
   const explanation = (

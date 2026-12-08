@@ -22,6 +22,7 @@ import {
 } from "react-router-dom"
 
 import { ExploreRoute } from "../../../../src/app/routes/ExploreRoute"
+import { useSceneNavigation } from "../../../../src/features/explorer/hooks/use-scene-navigation"
 import { contentData } from "../../../../shared/content/generated"
 
 const panel = vi.hoisted(() => ({
@@ -63,6 +64,15 @@ vi.mock("@/components/ui/resizable", () => ({
   ResizableHandle: () => <div />,
 }))
 
+function ChildSceneButton({ sceneId }: { sceneId: string }) {
+  const { enterScene } = useSceneNavigation({ sceneId })
+  return (
+    <button type="button" onClick={() => enterScene("https")}>
+      child scene 이동
+    </button>
+  )
+}
+
 vi.mock("@/features/viewport/SceneViewport", () => ({
   SceneViewport: ({
     sceneId,
@@ -70,7 +80,6 @@ vi.mock("@/features/viewport/SceneViewport", () => ({
     selectedElementId,
     selectedAreaId,
     headerActions,
-    onEnterScene,
     onSelectTopic,
     onSelectArea,
   }: {
@@ -79,7 +88,6 @@ vi.mock("@/features/viewport/SceneViewport", () => ({
     selectedElementId?: string
     selectedAreaId?: string
     headerActions?: ReactNode
-    onEnterScene: (sceneId: string) => void
     onSelectTopic: (sceneId: string, elementId: string, label: string) => void
     onSelectArea: (sceneId: string, areaId: string, label: string) => void
   }) => (
@@ -115,9 +123,7 @@ vi.mock("@/features/viewport/SceneViewport", () => ({
       >
         contextual topic 선택
       </button>
-      <button type="button" onClick={() => onEnterScene("https")}>
-        child scene 이동
-      </button>
+      <ChildSceneButton sceneId={sceneId} />
     </section>
   ),
 }))
