@@ -3,8 +3,8 @@ summary: 새 객체가 Young Generation에 생성되고 Garbage Collection에서
 nodes:
   eden:
     label: Eden
-    row: 2
-    col: 3
+    row: 3
+    col: 1
     contentRef: eden.ko.md
   survivor-0:
     label: S0
@@ -13,96 +13,81 @@ nodes:
     contentRef: survivor.ko.md
   survivor-1:
     label: S1
-    row: 3
-    col: 4
+    row: 4
+    col: 3
     contentRef: survivor.ko.md
   old-objects:
     label: Old Objects
-    row: 4
-    col: 3
+    row: 3
+    col: 5
     contentRef: oldobjects.ko.md
   garbage-collector:
     label: Garbage Collector
-    row: 3
-    col: 1
+    row: 1
+    col: 3
     childSceneId: server-java-jvm-heap-garbage-collector
-  heap-dump:
-    label: Heap Dump
-    row: 4
-    col: 5
-    contentRef: heapdump.ko.md
+  object:
+    label: Object
+    row: 5
+    col: 3
+    contentRef: object.ko.md
 edges:
   - from: eden
     to: survivor-0
     label: 생존 객체 이동 예시
   - from: survivor-0
-    fromSide: right
     to: survivor-1
-    toSide: left
     label: 역할 교대
-    labelSide: bottom
-  - from: survivor-1
-    fromSide: left
-    to: survivor-0
-    toSide: right
-    # variant: return
-  - from: survivor-1
+    bidirectional: true
+  - from: survivor-0
     to: old-objects
     label: Promotion
-  - from: old-objects
-    fromSide: right
-    to: heap-dump
-    toSide: left
-    label: 장기 생존 객체 분석
-    variant: supporting
 
   - from: garbage-collector
-    # fromSide: top
     to: eden
-    # toSide: bottom
     label: Eden 수집
     variant: supporting
   - from: garbage-collector
-    # fromSide: top
     to: survivor-0
-    # toSide: bottom
     label: 생존 객체 이동
     variant: supporting
   - from: garbage-collector
-    # fromSide: top
     to: old-objects
     label: Old 영역 수집
     variant: supporting
+
+  - from: object
+    to: eden
+    variant: supporting
+  - from: object
+    to: survivor-1
+    variant: supporting
+  - from: object
+    to: old-objects
+    variant: supporting
 areas:
-  heap:
-    label: Heap Area
-    row: 2
-    col: 2
-    rowSpan: 3
-    colSpan: 3
   young-generation:
     label: Young Generation
-    row: 2
-    col: 3
+    row: 3
+    col: 1
     rowSpan: 2
-    colSpan: 2
+    colSpan: 3
   survivor:
     label: Survivor
     row: 3
     col: 3
-    rowSpan: 1
-    colSpan: 2
+    rowSpan: 2
+    colSpan: 1
   old-generation:
     label: Old Generation
-    row: 4
-    col: 3
+    row: 3
+    col: 5
     rowSpan: 1
-    colSpan: 2
+    colSpan: 1
 
 lightFlows:
   object-aging:
     label: 객체 이동
     stages:
       - edges: [[eden, survivor-0]]
-      - edges: [[survivor-0, survivor-1]]
-      - edges: [[survivor-1, old-objects]]
+      - edges: [[survivor-0, old-objects]]
