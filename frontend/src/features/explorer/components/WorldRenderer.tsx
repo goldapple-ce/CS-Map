@@ -13,16 +13,14 @@ import {
   type CameraState,
   type ViewportSize,
 } from "@/features/explorer/camera"
-import {
-  getSceneAncestors,
-  type WorldLayout,
-} from "@/features/explorer/layout/world-layout"
+import type { WorldLayout } from "@/features/explorer/layout/world-layout"
 
 type WorldRendererProps = {
   layout: WorldLayout
   camera: CameraState
   viewport: ViewportSize
   focusedSceneId: string
+  transitionFromSceneId?: string
   selectedSceneId?: string
   selectedElementId?: string
   selectedAreaId?: string
@@ -32,8 +30,6 @@ type WorldRendererProps = {
   onSelectTopic: (sceneId: string, elementId: string, label: string) => void
   onSelectArea: (sceneId: string, areaId: string, label: string) => void
 }
-
-const MAX_CONTEXT_RENDER_SCALE = 128
 
 /** 현재 Topic 선택과 일치하는 Node의 시각 상태를 결정한다. */
 function nodeState(
@@ -54,12 +50,13 @@ function nodeDensity(renderScale: number): SceneNodeDensity {
   return "near"
 }
 
-/** Camera에 보이는 Scene만 World 좌표에서 화면 좌표로 투영해 렌더링한다. */
+/** 현재 Scene과 전환 중인 Scene을 World 좌표에서 화면 좌표로 투영한다. */
 export function WorldRenderer({
   layout,
   camera,
   viewport,
   focusedSceneId,
+  transitionFromSceneId,
   selectedSceneId,
   selectedElementId,
   selectedAreaId,
@@ -70,29 +67,11 @@ export function WorldRenderer({
 }: WorldRendererProps) {
   const lightFlow = useLightFlowRender()
   const visibleBounds = visibleWorldBounds(camera, viewport)
-  const ancestors = getSceneAncestors(layout, focusedSceneId)
-  const targetChildren = new Map<string, number>()
-  for (const positioned of layout.scenes.values()) {
-    if (positioned.parentId && positioned.targetElementId) {
-      targetChildren.set(
-        `${positioned.parentId}/${positioned.targetElementId}`,
-        positioned.bounds.width * camera.scale
-      )
-    }
-  }
-
-  const visibleScenes = [...layout.scenes.values()].filter((positioned) => {
-    const projectedWidth = positioned.bounds.width * camera.scale
-    const renderScale = positioned.scale * camera.scale
-    const isFocused = positioned.scene.id === focusedSceneId
-    const isAncestor = ancestors.has(positioned.scene.id)
-    return (
-      boundsIntersect(positioned.bounds, visibleBounds) &&
-      (isFocused ||
-        (isAncestor && renderScale <= MAX_CONTEXT_RENDER_SCALE) ||
-        (!isAncestor && projectedWidth >= 220))
-    )
-  })
+  const visibleScenes = [...layout.scenes.values()].filter(
+    ({ scene, bounds }) =>
+      (scene.id === focusedSceneId || scene.id === transitionFromSceneId) &&
+      boundsIntersect(bounds, visibleBounds)
+  )
 
   return (
     <svg
@@ -130,6 +109,11 @@ export function WorldRenderer({
             viewport.height / 2 + (positioned.y - camera.centerY) * camera.scale
           const density = nodeDensity(renderScale)
           const isFocused = scene.id === focusedSceneId
+          const expandedChildNodeId = visibleScenes.find(
+            (child) =>
+              child.parentId === scene.id &&
+              child.bounds.width * camera.scale >= 200
+          )?.targetElementId
           const edges = scene.elements.filter(
             (element): element is SceneEdgeElement => element.kind === "edge"
           )
@@ -185,10 +169,7 @@ export function WorldRenderer({
 
               {nodes.map((element) => {
                 const box = localLayout.nodes.get(element.id)
-                const childProjectedWidth = targetChildren.get(
-                  `${scene.id}/${element.id}`
-                )
-                if (!box || (childProjectedWidth ?? 0) >= 200) return null
+                if (!box || element.id === expandedChildNodeId) return null
 
                 return (
                   <SceneNode

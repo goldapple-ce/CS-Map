@@ -41,6 +41,7 @@ export function SceneViewport({
     viewport,
     camera: cameraState,
     animating,
+    settledSceneId,
   } = useViewportCamera({
     sceneId,
     positionedScene,
@@ -48,6 +49,8 @@ export function SceneViewport({
     onAnimationChange: navigation.handleAnimationChange,
   })
   const navigationDisabled = navigation.navigationDisabled || animating
+  const transitionFromSceneId =
+    !reducedMotion && settledSceneId !== sceneId ? settledSceneId : undefined
 
   const rootPositioned = world.layout.scenes.get(world.layout.rootSceneId)
   const rootCamera = rootPositioned
@@ -94,7 +97,7 @@ export function SceneViewport({
             onPlay={lightFlow.play}
           />
         </div>
-        <div ref={viewportRef} className="relative min-h-0 flex-1">
+        <div ref={viewportRef} className="relative min-h-0 flex-1 overflow-clip">
           <LightFlowRenderProvider
             activeEdgeDirections={lightFlow.activeEdgeDirections}
             activeNodeIds={lightFlow.activeNodeIds}
@@ -110,6 +113,7 @@ export function SceneViewport({
               camera={cameraState}
               viewport={viewport}
               focusedSceneId={world.focusedSceneId}
+              transitionFromSceneId={transitionFromSceneId}
               selectedSceneId={selectedSceneId}
               selectedElementId={selectedElementId}
               selectedAreaId={selectedAreaId}

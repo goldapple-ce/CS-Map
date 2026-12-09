@@ -111,14 +111,3 @@ export function createWorldLayout(
   place(root, 0, 0, 1)
   return { rootSceneId: root.id, scenes: positioned }
 }
-
-/** 대상 Scene 자신부터 Root까지의 Scene ID 집합을 반환한다. */
-export function getSceneAncestors(layout: WorldLayout, sceneId: string) {
-  const ids = new Set<string>()
-  let current = layout.scenes.get(sceneId)
-  while (current) {
-    ids.add(current.scene.id)
-    current = current.parentId ? layout.scenes.get(current.parentId) : undefined
-  }
-  return ids
-}

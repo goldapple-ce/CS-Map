@@ -65,6 +65,7 @@ Root Scene은 브라우저에서 서버까지 이어지는 전체 흐름을 보�
 ### Scene 이동
 
 - Child Scene이 있는 Topic을 선택하면 해당 Topic을 중심으로 Camera가 이동하고 확대된다.
+- Camera 이동이 끝나면 World Viewport에는 현재 Scene만 표시한다.
 - Scene 이동은 전체 페이지 새로고침 없이 이루어진다.
 - 사용자는 Root Scene으로 돌아가거나 이전 Scene으로 돌아갈 수 있다.
 - 뒤로 가기와 앞으로 가기는 이전 Scene을 열고 현재 Viewport 크기에 맞춰 Camera를 다시 배치한다.
@@ -88,7 +89,6 @@ Root Scene은 브라우저에서 서버까지 이어지는 전체 흐름을 보�
 
 - 모든 Topic은 클릭할 수 있어야 한다.
 - Child Scene이 없는 Topic은 Camera를 바꾸지 않고 현재 Scene URL에 Topic ID Fragment를 추가해 Explanation Panel에서 설명을 연다.
-- World Viewport에 함께 보이는 다른 Scene의 말단 Topic을 선택하면 해당 Topic을 소유한 Scene 경로와 Topic ID Fragment로 이동한다.
 - 별도 설명이 없으면 빈 화면 대신 설명이 없음을 알린다.
 - 설명이 연결된 Scene Area는 색칠된 영역과 Label을 선택할 수 있으며 Camera와 현재 Scene 경로를 유지하고 Area ID Fragment만 추가해 Explanation Panel에서 설명을 연다.
 - Scene Area 내부 Topic은 Area보다 우선해서 선택되고, 설명이 연결되지 않은 Area는 선택 대상이 아니다.

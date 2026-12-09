@@ -38,6 +38,7 @@ export function useViewportCamera({
 
   const [camera, setCamera] = useState(DEFAULT_CAMERA)
   const [animating, setAnimating] = useState(false)
+  const [settledSceneId, setSettledSceneId] = useState<string>()
 
   /** Camera 자동 배치에 사용할 Viewport 크기를 감지한다. */
   useEffect(() => {
@@ -72,6 +73,7 @@ export function useViewportCamera({
 
       if (immediate || reducedMotion) {
         updateCamera(target)
+        setSettledSceneId(sceneId)
         setAnimating(false)
         onAnimationChange(false)
         return
@@ -107,13 +109,14 @@ export function useViewportCamera({
           animationFrameRef.current = requestAnimationFrame(frame)
         } else {
           animationFrameRef.current = undefined
+          setSettledSceneId(sceneId)
           setAnimating(false)
           onAnimationChange(false)
         }
       }
       animationFrameRef.current = requestAnimationFrame(frame)
     },
-    [onAnimationChange, reducedMotion, updateCamera]
+    [onAnimationChange, reducedMotion, sceneId, updateCamera]
   )
 
   /** Scene 또는 Viewport가 바뀌면 현재 크기에 맞는 Camera를 다시 계산한다. */
@@ -146,5 +149,6 @@ export function useViewportCamera({
     viewport,
     camera,
     animating,
+    settledSceneId,
   }
 }

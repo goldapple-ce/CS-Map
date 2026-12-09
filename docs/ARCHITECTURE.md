@@ -235,7 +235,6 @@ sequenceDiagram
 - Child Scene Node: Route Index에서 대상 URL을 찾아 이동하고 Camera를 대상 Scene으로 이동한다.
 - 다른 Scene 이동 Node: 포함 관계를 만들지 않고 지정한 Scene Route로 이동한다.
 - focused Scene의 말단 Topic: Camera와 Scene path를 유지하고 Topic ID를 bare Fragment로 추가해 Explanation Panel에서 설명을 연다.
-- contextual Scene의 말단 Topic: owner Scene의 canonical Route와 Topic ID Fragment로 이동한다.
 - 목차 선택: Scene ID를 Route로 바꿔 같은 탐색 경로로 이동한다.
 
 Child Scene과 다른 Scene 이동 URL에는 현재 Fragment를 전달하지 않는다.
@@ -265,7 +264,9 @@ Layout은 두 단계로 나뉜다.
 1. Build Layout: 5×5 Grid 작성값을 Node box와 Edge point로 계산해 generated data에 저장한다.
 2. World Layout: 브라우저가 Parent Node 안에 Child Scene을 축소 배치해 하나의 World 좌표계로 합친다.
 
-`scene-layout.ts`는 직렬화된 generated Layout을 `Map` 구조로 바꾸고 Scene별로 재사용한다. `SceneViewport`는 Camera와 전환을 관리하고, `WorldRenderer`는 현재 Camera에 보이는 Scene만 화면 좌표로 투영한다.
+`scene-layout.ts`는 직렬화된 generated Layout을 `Map` 구조로 바꾸고 Scene별로 재사용한다. `SceneViewport`는 Camera와 전환을 관리하고 지도 영역 밖으로 나가는 그림을 자른다. `WorldRenderer`는 평소 현재 Scene만 화면에 투영한다. 다른 Scene으로 이동하는 동안에는 목적지 Layout에 포함된 경우에만 직전 Scene도 잠깐 유지한다. Viewport 크기만 바뀔 때는 상위 Scene을 다시 표시하지 않는다.
+
+전환 중 표시되는 Child Scene이 충분히 커지면 해당 입구 Node를 대신한다. 별도의 Node별 화면 범위 계산은 하지 않고, 지도 경계에서 넘치는 부분을 자른다.
 
 `SceneNode`는 작성 Label의 실제 개행과 `\n` 표기만 줄 경계로 사용한다. 브라우저의 자동 줄바꿈은 허용하지 않으며, 각 줄의 예상 너비와 Node의 사용 가능한 높이를 기준으로 글씨 크기를 축소해 Label을 Node 내부에 맞춘다.
 
